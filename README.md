@@ -4,10 +4,14 @@ Self-contained HTML + Canvas 2D generative typography experiments where botanica
 
 ## Editions
 
-- **`index.html`** — Landing page linking to all three garden editions with live botanical specimens.
+- **`index.html`** — Landing page linking to all 7 garden editions with live botanical specimens.
 - **`type-garden.html`** — Faithful Canvas + plain JavaScript rebuild of Akshat Agarwal's Type Garden (Playfair Display Bold + DM Mono), featuring woven thorny stems, leaves, spring-animated roses, butterflies, 10 palettes, `PNG`/`SVG` export, and `1080 × 1080` Poster loop export.
 - **`sunlit-meadow.html`** — Sunlit Meadow edition using Fraunces Bold, multi-species wildflowers (poppies, daisies, bell buds), warm archival botanical palettes, and a calmer meadow breeze.
 - **`lotus-pond.html`** — Lotus Pond edition using Cormorant Garamond Bold, aquatic blooms (lotus, water lily, flag iris, cattails), notched lily pads, thornless stems, and concentric pond ripples.
+- **`night-bloom.html`** — Bioluminescent Night Bloom edition using Syne Bold, glowing asters, moonflowers, lantern pods, and floating glowing spore particles.
+- **`sakura-wind.html`** — Sakura Wind edition using Bodoni Moda Bold, woody cherry branches, 5-petal notched sakura blossoms, buds, and drifting falling petals.
+- **`desert-bloom.html`** — Desert Bloom edition using Space Grotesk Bold, prickly pear pads, ribbed saguaro arms, agave rosettes, and desert cactus blossoms.
+- **`studio.html`** — Garden Studio interactive remix lab with live switching across all 6 typefaces, 8 flower species, vine density/boil/sway sliders, particle modes, and custom color pickers.
 
 ## Controls
 
