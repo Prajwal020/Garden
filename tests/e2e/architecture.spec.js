@@ -12,6 +12,7 @@ test('standalone pages load from file and every garden supports planting and Pos
   await installVirtualClock(page, 2500);
   for (const ed of EDITIONS) {
     await page.goto(pathToFileURL('dist/' + ed.file).href);
+    await page.evaluate(() => document.fonts.ready);
     expect(errors, ed.id).toEqual([]);
     if (ed.id === 'index') {
       expect(await page.evaluate(() => window.__tgIndex.cards.length)).toBe(7);
@@ -39,6 +40,9 @@ test('standalone pages load from file and every garden supports planting and Pos
     expect(errors, ed.id).toEqual([]);
     await page.getByRole('link', { name: 'Back to gallery' }).click();
     await expect(page).toHaveURL(pathToFileURL('dist/index.html').href);
+    // Finish the gallery's font requests before navigating to the next edition.
+    await page.evaluate(() => document.fonts.ready);
+    expect(errors, ed.id).toEqual([]);
   }
 });
 

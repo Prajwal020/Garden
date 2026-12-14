@@ -13,11 +13,20 @@ const upload = (page, source) => page.locator('input[type=file]').setInputFiles(
   name: 'garden.json', mimeType: 'application/json', buffer: Buffer.from(source)
 });
 
+async function waitForGardenFont(page) {
+  await page.evaluate(async () => {
+    // Scene hashes include glyph widths. Wait for the engine's font and layout.
+    await document.fonts.load('700 100px ' + window.__tg.F);
+    await document.fonts.ready;
+    await new Promise(resolve => requestAnimationFrame(resolve));
+  });
+}
+
 async function visit(page, edition = 'studio') {
   await installFontRoutes(page);
   await installVirtualClock(page, 2000);
   await page.goto(process.env.PW_BASE_URL + '/' + edition + '.html');
-  await page.evaluate(() => document.fonts.ready);
+  await waitForGardenFont(page);
 }
 
 async function save(page, name) {
@@ -33,17 +42,19 @@ test('each edition can save and reopen both Type and Poster with its own setting
   await installVirtualClock(page, 1200);
   for (const ed of EDITIONS.slice(1)) {
     await page.goto(process.env.PW_BASE_URL + '/' + ed.file + '?tgseed=-777');
-    await page.evaluate(() => document.fonts.ready);
+    await waitForGardenFont(page);
     await page.keyboard.press('Enter');
     await page.keyboard.type('blue sky');
     const typed = await hash(page);
     await open(page);
+    await expect(row(page, 'Draft · blue sky')).toBeVisible();
     await save(page, 'Type save');
     await close(page);
     await btn(page, 'Poster').click();
     await page.locator('[data-tg=p-text]').fill('gold');
     const poster = await hash(page);
     await open(page);
+    await expect(row(page, 'Draft · gold')).toBeVisible();
     await save(page, 'Poster save');
     await expect(page.getByRole('listitem')).toHaveCount(2);
     for (const [name, expected] of [['Type save', typed], ['Poster save', poster]]) {
@@ -137,6 +148,7 @@ test('history coalesces slider gestures and ignores non-geometry changes', async
   await btn(page, 'Redo').click();
   expect(await hash(page)).not.toBe(changed);
   await btn(page, 'Reset to defaults').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
   expect(await hash(page)).toBe(original);
   expect((await state(page)).palette).toBe(0);
 });

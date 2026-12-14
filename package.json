@@ -8,6 +8,7 @@
     "build": "node scripts/build.mjs",
     "test:unit": "node --test tests/unit/*.test.js",
     "test:golden": "playwright test tests/e2e/golden.spec.js",
+    "test:compat": "playwright test --config=playwright.compat.config.js",
     "test:e2e": "playwright test",
     "profile": "node scripts/profile-phase0.mjs",
     "goldens:capture": "node scripts/capture-phase0-goldens.mjs"

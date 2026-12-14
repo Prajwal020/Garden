@@ -6,6 +6,7 @@
 - Froze generator v1 with reference hashes for Type and Poster in every edition. Added config validation, migration, quantized scene hashes and invalid-file tests.
 - Added undo, redo and reset across the seven interactive pages. A slider drag is one history step.
 - Added Projects with IndexedDB snapshots, previews, separate autosaved drafts, rename, duplicate, confirmed deletion and JSON import/export. Storage failures leave JSON export available.
+- Added Firefox and WebKit checks and [desktop and mobile previews](docs/previews/phase-2/).
 
 ## Gallery navigation
 
