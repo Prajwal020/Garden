@@ -208,6 +208,8 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
         ['Mono desert', '#0C0C0C', '#FFFFFF', '#6E7A71', '#0C0C0C', '#FFFFFF', '#BDBDBD']
       ];
       this.state = { mode: 'type', preset: 'breathe', palette: 0, text: 'arid bloom', seed: 19, status: '', busy: false };
+      const sm = /[?&]tgseed=(-?\d+)/.exec(window.location.search);
+      if (sm) this.state.seed = parseInt(sm[1], 10);
 
       this.app = document.querySelector('[data-tg="app"]'); this.cv = document.querySelector('[data-tg="cv"]');
       this.peersEl = document.querySelector('[data-tg="peers"]'); this.inp = document.querySelector('[data-tg="input"]');
@@ -228,7 +230,10 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
       return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 150;
     }
     setState(patch, cb) { Object.assign(this.state, patch); this.updateUI(); if (cb) cb(); }
-    upd(patch) { this.setState(patch, () => this.buildPoster()); }
+    upd(patch) {
+      if (patch && 'seed' in patch) this.initSeeds(patch.seed);
+      this.setState(patch, () => this.buildPoster());
+    }
 
     buildDOM() {
       this.modeBtns = [['type', 'Type'], ['poster', 'Poster']].map(([id, label]) => {
@@ -249,7 +254,7 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
       document.querySelector('[data-action="svg"]').addEventListener('click', () => { this.saveSVG(); this.refocus(); });
       this.pTextEl.value = this.state.text;
       this.pTextEl.addEventListener('input', e => this.upd({ text: e.target.value }));
-      this.pRegrowEl.addEventListener('click', () => this.upd({ seed: Math.floor(Math.random() * 1e6) }));
+      this.pRegrowEl.addEventListener('click', () => this.upd({ seed: Math.floor(this.seedRand() * 1e6) }));
       this.presetBtns = this.PRESETS.map(p => {
         const b = document.createElement('button'); b.setAttribute('data-tg', 'p-preset');
         const lbl = document.createElement('span'); lbl.setAttribute('data-tg', 'p-preset-label'); lbl.textContent = p.label;
@@ -308,7 +313,7 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
 
     mount() {
       this.letters = []; this.uid = 1; this.cache = {}; this.Sd = 0; this.St = 0; this.wrapped = false;
-      this.t0 = performance.now(); this.lastKey = 0; this.rand = Math.random;
+      this.t0 = this.now(); this.lastKey = 0; this.initSeeds();
       this.g = this.cv.getContext('2d'); this.fa = {}; this.mx = null; this.flies = []; this.perch = [];
 
       const canCapture = typeof HTMLCanvasElement !== 'undefined' && typeof HTMLCanvasElement.prototype.captureStream === 'function';
@@ -336,12 +341,17 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
       this.vv = window.visualViewport || null; this.vvMax = 0; this.onVV = () => this.syncVV();
       if (this.vv && this.touch) { this.vv.addEventListener('resize', this.onVV); this.vv.addEventListener('scroll', this.onVV); this.syncVV(); }
 
-      if (/[?&]tgtest/.test(window.location.search)) window.__tg = this;
+      if (/[?&]tgtest/.test(window.location.search) || window.__tgClock) window.__tg = this;
       this.peers = new Map(); this.gifts = []; this.liveInit();
 
       if (document.fonts) document.fonts.load(`700 100px ${this.F}`).then(() => { this.cache = {}; this.layout(); this.buildPoster(); }).catch(() => {});
       this.buildPoster(); this.updateUI();
-      const loop = () => { this.raf = requestAnimationFrame(loop); this.frame(); }; loop();
+      const loop = () => {
+        this.raf = requestAnimationFrame(loop);
+        if (!(window.__tgClock && window.__tgClock.paused)) this.frame();
+      };
+      loop();
+      if (window.__tgClock && window.__tgClock.paused) this.frame();
       if (!this.touch) setTimeout(() => this.inp && this.inp.focus({ preventScroll: true }), 50);
     }
 
@@ -351,7 +361,7 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
       let best = null, bd = 1e9;
       for (const p of this.perch) { if (taken.has(p.id)) continue; const d = Math.hypot(p.x - cx, p.y - cy); if (d < bd) { bd = d; best = p; } }
       const left = cx < this.W / 2, sz = Math.max(9, this.Sd * 0.09);
-      this.flies.push({ x: left ? -40 : this.W + 40, y: cy + (Math.random() - 0.5) * this.H * 0.4, vx: 0, vy: 0, st: best ? 'fly' : 'wander', pid: best ? best.id : null, hx: cx, hy: cy, t0: performance.now(), ph: Math.random() * 6, sz, seed: Math.random() * 100, ang: 0 });
+      this.flies.push({ x: left ? -40 : this.W + 40, y: cy + (this.ambRand() - 0.5) * this.H * 0.4, vx: 0, vy: 0, st: best ? 'fly' : 'wander', pid: best ? best.id : null, hx: cx, hy: cy, t0: this.now(), ph: this.ambRand() * 6, sz, seed: this.ambRand() * 100, ang: 0 });
     }
     flyOff(f) { f.st = 'leave'; f.pid = null; f.ex = f.x < this.W / 2 ? -80 : this.W + 80; f.ey = f.y - this.H * 0.3; }
     drawFlies(B, now, C) {
@@ -396,6 +406,24 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
     h(n) { const x = Math.sin(n) * 43758.5453; return x - Math.floor(x); }
     spr(t, k = 11, w = 20) { if (t <= 0) return 0; return 1 - Math.exp(-t * k) * Math.cos(t * w); }
     eo(t) { if (t <= 0) return 0; if (t >= 1) return 1; return 1 - Math.pow(1 - t, 3); }
+    now() {
+      const c = window.__tgClock;
+      return (c && typeof c.now === 'function') ? c.now() : performance.now();
+    }
+    hashStr(str) {
+      let h = 2166136261 | 0;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return h >>> 0;
+    }
+    stream(name, seed = this.state.seed) {
+      return this.rng(((seed | 0) * 7919 + 1) ^ this.hashStr(String(name)));
+    }
+    initSeeds(seed = this.state.seed) {
+      this.rand = this.stream('type', seed);
+      this.ambRand = this.stream('ambient', seed);
+      this.liveRand = this.stream('live', seed);
+      this.seedRand = this.stream('regrow', seed);
+    }
     rng(seed) { let s = seed | 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
     bez(a, b, c, d, n) { const P = []; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; P.push([u*u*u*a[0] + 3*u*u*t*b[0] + 3*u*t*t*c[0] + t*t*t*d[0], u*u*u*a[1] + 3*u*u*t*b[1] + 3*u*t*t*c[1] + t*t*t*d[1]]); } return P; }
     at(P, u) { const n = P.length, i = Math.min(n - 2, Math.max(1, Math.round(u * (n - 1)))); return [P[i], Math.atan2(P[i+1][1] - P[i-1][1], P[i+1][0] - P[i-1][0])]; }
@@ -460,15 +488,16 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
     }
 
     liveInit() {
-      const pick = a => a[Math.floor(Math.random() * a.length)];
-      this.me = { id: Math.random().toString(36).slice(2, 10), n: pick(this.FLOWERS), c: pick(this.TINTS) };
+      const pick = a => a[Math.floor(this.liveRand() * a.length)];
+      const id = Math.floor(this.liveRand() * 2821109907455).toString(36).padStart(8, '0').slice(0, 8);
+      this.me = { id, n: pick(this.FLOWERS), c: pick(this.TINTS) };
       this.others = 0; this.lastSend = 0; this.sentX = null; this.sentY = null; this.roster = {};
       this.onPlant = e => {
         if (this.state.mode !== 'type' || e.target !== this.cv) return;
-        const now = performance.now(), lp = this.lastTap; this.lastTap = { t: now, x: e.clientX, y: e.clientY };
+        const now = this.now(), lp = this.lastTap; this.lastTap = { t: now, x: e.clientX, y: e.clientY };
         if (lp && now - lp.t < 340 && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) < 40 && now - (this.lastPlant || 0) > 1800) {
           this.lastPlant = now; this.lastTap = null;
-          const g = { x: Math.round(e.clientX / this.W * 1000) / 1000, y: Math.round(e.clientY / this.H * 1000) / 1000, s: Math.floor(Math.random() * 1e6) };
+          const g = { x: Math.round(e.clientX / this.W * 1000) / 1000, y: Math.round(e.clientY / this.H * 1000) / 1000, s: Math.floor(this.ambRand() * 1e6) };
           this.liveRose(g); this.liveSend('r', g);
         }
       };
@@ -493,7 +522,7 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
     liveSend(ev, payload) { if (this.net && this.others > 0) { try { this.net.send(ev, payload); } catch (e) {} } }
     livePresence(meta) { this.roster = meta || {}; const n = new Set([...Object.keys(this.roster), this.me.id]).size; this.others = n - 1; for (const id of [...this.peers.keys()]) if (!this.roster[id]) this.peerDrop(id); for (const [id, p] of this.peers) { const r = this.roster[id]; if (r && (r.n !== p.n || r.c !== p.c)) this.peerStyle(p, r); } this.liveCount(n); }
     liveCount(n) { if (this.countEl) this.countEl.textContent = n > 1 ? n + ' gardeners here' : ''; }
-    livePeer(d) { if (!d || typeof d.i !== 'string' || d.i === this.me.id) return; let p = this.peers.get(d.i); if (!p) { if (this.peers.size >= 40) return; p = this.peerMake(d.i); } p.t = performance.now(); p.h = !!d.h; if (!d.h && typeof d.x === 'number' && typeof d.y === 'number') { p.tx = Math.min(1.02, Math.max(-0.02, d.x)); p.ty = Math.min(1.02, Math.max(-0.02, d.y)); if (p.x == null) { p.x = p.tx * this.W; p.y = p.ty * this.H; } } }
+    livePeer(d) { if (!d || typeof d.i !== 'string' || d.i === this.me.id) return; let p = this.peers.get(d.i); if (!p) { if (this.peers.size >= 40) return; p = this.peerMake(d.i); } p.t = this.now(); p.h = !!d.h; if (!d.h && typeof d.x === 'number' && typeof d.y === 'number') { p.tx = Math.min(1.02, Math.max(-0.02, d.x)); p.ty = Math.min(1.02, Math.max(-0.02, d.y)); if (p.x == null) { p.x = p.tx * this.W; p.y = p.ty * this.H; } } }
     peerMake(id) { const el = document.createElement('div'); el.className = 'tg-peer'; el.style.opacity = '0'; el.innerHTML = '<svg width="18" height="20" viewBox="0 0 18 20"><path d="M1 1L1 16L5.5 12L8.5 19L11.5 17.6L8.6 11H15Z" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/></svg><span></span>'; if (this.peersEl) this.peersEl.appendChild(el); const p = { id, el, x: null, y: null, tx: 0, ty: 0, t: 0, h: true, op: 0 }; this.peers.set(id, p); this.peerStyle(p, this.roster[id] || {}); return p; }
     peerStyle(p, r) { p.n = r.n || 'visitor'; p.c = /^#[0-9A-Fa-f]{6}$/.test(r.c || '') ? r.c : '#FFFFFF'; p.el.querySelector('path').setAttribute('fill', p.c); const s = p.el.querySelector('span'); s.textContent = p.n; s.style.background = p.c; }
     peerDrop(id) { const p = this.peers.get(id); if (p) { p.el.remove(); this.peers.delete(id); } }
@@ -506,13 +535,13 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
     }
     near(x, y) {
       let best = this.mx != null ? [this.mx, this.my] : null, bd = best ? Math.hypot(best[0] - x, best[1] - y) : 1e9;
-      if (this.peers && this.peers.size) { const now = performance.now(); for (const p of this.peers.values()) { if (p.h || p.x == null || now - p.t > 8000) continue; const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = [p.x, p.y]; } } }
+      if (this.peers && this.peers.size) { const now = this.now(); for (const p of this.peers.values()) { if (p.h || p.x == null || now - p.t > 8000) continue; const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = [p.x, p.y]; } } }
       return best;
     }
     liveRose(g) {
       if (!g || typeof g.x !== 'number' || typeof g.y !== 'number') return;
       const r = this.rng((g.s | 0) || 1);
-      this.gifts.push({ x: Math.min(1, Math.max(0, g.x)), y: Math.min(1, Math.max(0, g.y)), t0: performance.now(), rot: (r() - 0.5) * 0.6, e: { ph1: r() * 6.283, ph2: r() * 6.283, alt: r() < 0.4 } });
+      this.gifts.push({ x: Math.min(1, Math.max(0, g.x)), y: Math.min(1, Math.max(0, g.y)), t0: this.now(), rot: (r() - 0.5) * 0.6, e: { ph1: r() * 6.283, ph2: r() * 6.283, alt: r() < 0.4 } });
       if (this.gifts.length > 14) this.gifts.shift();
     }
 
@@ -530,7 +559,7 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
       const S = this.SENT; if (this.state.mode !== 'type' || this._kd) { this.iv = this.composing ? el.value : S; if (!this.composing) el.value = S; return; }
       const old = this.iv == null ? S : this.iv, cur = el.value; let p = 0; while (p < old.length && p < cur.length && old[p] === cur[p]) p++;
       let dels = old.length - p; if (p === 0 && old[0] === S && old.length > 1) dels -= 1;
-      const now = performance.now(); this.lastKey = now;
+      const now = this.now(); this.lastKey = now;
       for (let i = 0; i < dels; i++) this.wither(now);
       for (const ch of cur.slice(p)) { if (ch === S) continue; if (ch.charCodeAt(0) === 10) { this.letters = []; this.layout(); } else this.add(ch, now); }
       if (this.composing) this.iv = cur; else { el.value = S; this.iv = S; }
@@ -540,13 +569,13 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
       if (this.state.mode !== 'type') return;
       if (e.metaKey || e.ctrlKey || e.altKey) { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); e.shiftKey ? this.saveSVG() : this.savePNG(); } return; }
       if (e.target && e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
-      const now = performance.now(), A = this.letters.filter(l => !l.dead), last = A[A.length - 1];
+      const now = this.now(), A = this.letters.filter(l => !l.dead), last = A[A.length - 1];
       if (e.key === 'Backspace') { e.preventDefault(); this.mark(); if (!last) return; last.dead = now; const pv = A[A.length - 2]; if (pv && pv.ch !== ' ') { pv.cut = null; pv.endEls = null; pv.tb = now; } this.layout(); return; }
       if (e.key === 'Enter') { e.preventDefault(); this.mark(); this.letters = []; this.layout(); return; }
       if (e.key.length !== 1) return;
       e.preventDefault(); this.mark(); this.add(e.key, now);
     }
-    mark() { this.lastKey = performance.now(); this._kd = true; setTimeout(() => { this._kd = false; }, 0); }
+    mark() { this.lastKey = this.now(); this._kd = true; setTimeout(() => { this._kd = false; }, 0); }
     add(ch, now) {
       const A = this.letters.filter(l => !l.dead), last = A[A.length - 1];
       if (ch === ' ') { if (last && last.ch !== ' ') { last.cut = now; this.genEnd(last, now - last.birth); } this.letters.push({ ch: ' ', id: this.uid++, birth: now, els: [] }); this.layout(); return; }
@@ -703,7 +732,7 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
     }
 
     frame() {
-      const now = performance.now(), dt = Math.min(64, now - (this.lt || now)); this.lt = now;
+      const now = this.now(), dt = Math.min(64, now - (this.lt != null ? this.lt : now)); this.lt = now;
       if (this.state.mode === 'poster') { const c = this.pcv; if (c && !this.state.busy) this.posterDraw(c.getContext('2d'), now - (this.pt0 || 0)); return; }
       const k = 1 - Math.exp(-dt / 80);
       this.Sd += (this.St - this.Sd) * k; this.cx += (this.ctx_ - this.cx) * k; this.cy += (this.cty - this.cy) * k;
@@ -793,6 +822,7 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
     buildPoster() {
       if (!this.g) return;
       const s = this.state, pr = this.preset(), text = (s.text || '').slice(0, 40) || ' ';
+      const prevRand = this.rand;
       this.rand = this.rng(s.seed * 7919 + 1);
       const L = []; let prev = null, uid = 1;
       for (const ch of text) {
@@ -808,7 +838,7 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
       if (pr.id === 'scatter') { const r = this.rng(s.seed * 31 + 5); L.forEach(l => { l.b = 150 + r() * 2400; }); }
       const wd = Math.min(60, 900 / n);
       L.forEach((l, i) => { l.d = pr.id === 'scatter' ? 4700 + i * 8 : 4200 + (n - 1 - i) * wd; const nx = L[i + 1]; l.cutRel = null; if (pr.id !== 'scatter' && l.ch !== ' ' && nx && nx.ch === ' ') { l.cutRel = Math.max(30, nx.b - l.b); this.genEnd(l, l.cutRel); } });
-      this.rand = Math.random;
+      this.rand = prevRand;
       const res = this.layoutCore(L, 1080, 1080, false);
       let S = res.S, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       const addP = (l, x, y, r) => { const X = l.tx + x * S, Y = l.ty + y * S, R = (r || 0) * S; x0 = Math.min(x0, X - R); x1 = Math.max(x1, X + R); y0 = Math.min(y0, Y - R); y1 = Math.max(y1, Y + R); };
@@ -825,7 +855,7 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
       const Z = 1080, half = Z * 0.44, bcx = (tx0 + tx1) / 2, bcy = (ty0 + ty1) / 2;
       const k = Math.min(1.25, half / Math.max(1, bcx - x0, x1 - bcx), half / Math.max(1, bcy - y0, y1 - bcy));
       L.forEach(l => { l.tx = Z / 2 + (l.tx - bcx) * k; l.ty = Z / 2 + (l.ty - bcy) * k; l.tw *= k; l.x = l.tx; l.y = l.ty; });
-      this.P = { letters: L, S: S * k, T: pr.T, preset: pr.id }; this.pt0 = performance.now();
+      this.P = { letters: L, S: S * k, T: pr.T, preset: pr.id }; this.pt0 = this.now();
     }
     posterFly(B, tt, P, C) {
       const ps = this.perch.slice().sort((a, b) => a.x - b.x); if (!ps.length) return;
@@ -871,7 +901,7 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
     }
 
     dl(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-    savePNG() { this.paint(performance.now(), false); this.cv.toBlob(b => b && this.dl(b, 'desert-bloom.png')); }
+    savePNG() { this.paint(this.now(), false); this.cv.toBlob(b => b && this.dl(b, 'desert-bloom.png')); }
     saveSVG() {
       const parts = [], n = v => Math.round(v * 100) / 100;
       const pb = () => ({ d: '', moveTo(x, y) { this.d += `M${n(x)} ${n(y)}`; }, lineTo(x, y) { this.d += `L${n(x)} ${n(y)}`; }, quadraticCurveTo(a, b, x, y) { this.d += `Q${n(a)} ${n(b)} ${n(x)} ${n(y)}`; }, closePath() { this.d += 'Z'; } });
@@ -882,7 +912,7 @@ html[data-touch] [data-tg="app"] { touch-action: none; top: var(--tg-top, 0px) !
         rect: () => {},
         text: (ch, x, y, S, col) => { parts.push(`<text x="${n(x)}" y="${n(y)}" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="${n(S)}" fill="${col}">${esc(ch)}</text>`); }
       };
-      this.render(B, performance.now(), this.mainState());
+      this.render(B, this.now(), this.mainState());
       const defs = `<defs><style><![CDATA[@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&display=swap');]]></style></defs>`;
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${n(this.W)}" height="${n(this.H)}" viewBox="0 0 ${n(this.W)} ${n(this.H)}">${defs}<rect width="100%" height="100%" fill="${this.pal().bg}"/>${parts.join('')}</svg>`;
       this.dl(new Blob([svg], { type: 'image/svg+xml' }), 'desert-bloom.svg');

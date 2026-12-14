@@ -1,0 +1,17 @@
+{
+  "name": "type-garden",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-contained generative botanical typography studio",
+  "scripts": {
+    "test:golden": "playwright test tests/e2e/golden.spec.js",
+    "test:e2e": "playwright test",
+    "profile": "node scripts/profile-phase0.mjs",
+    "goldens:capture": "node scripts/capture-phase0-goldens.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.59.0",
+    "pngjs": "^7.0.0"
+  }
+}

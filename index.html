@@ -337,12 +337,20 @@ a { color: inherit; text-decoration: none; }
     return state;
   });
 
+  function clockNow() {
+    return (window.__tgClock && typeof window.__tgClock.now === 'function') ? window.__tgClock.now() : performance.now();
+  }
+  function frame(now) {
+    const t = (window.__tgClock && typeof window.__tgClock.now === 'function') ? window.__tgClock.now() : now;
+    for (const c of cards) drawSpecimen(c, t);
+  }
   function resize() {
     const d = window.devicePixelRatio || 1;
     for (const c of cards) {
       const r = c.cv.getBoundingClientRect(); if (!r.width) continue;
       c.w = r.width; c.h = r.height; c.dpr = d; c.cv.width = Math.round(r.width * d); c.cv.height = Math.round(r.height * d);
     }
+    if (window.__tgClock && window.__tgClock.paused) frame(clockNow());
   }
   window.addEventListener('resize', resize); resize();
 
@@ -435,8 +443,13 @@ a { color: inherit; text-decoration: none; }
     const match = document.querySelector(`.card[data-key="${e.key}"]`);
     if (match) match.click();
   });
-  function frame(now) { for (const c of cards) drawSpecimen(c, now); requestAnimationFrame(frame); }
-  requestAnimationFrame(frame);
+  window.__tgIndex = { cards, frame: t => frame(t != null ? t : clockNow()), resize };
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (!(window.__tgClock && window.__tgClock.paused)) frame(now);
+  }
+  if (window.__tgClock && window.__tgClock.paused) frame(clockNow());
+  requestAnimationFrame(loop);
 })();
 </script>
 </body>
