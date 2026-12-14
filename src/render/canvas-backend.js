@@ -1,0 +1,34 @@
+import { emitPath } from './path.js';
+
+/** Creates a Canvas 2D vector drawing backend for `renderScene`. */
+export function createCanvasBackend(g, fontGetter) {
+  const fontCss = typeof fontGetter === 'function' ? fontGetter : () => fontGetter;
+  return {
+    fill(p, col) {
+      g.beginPath();
+      emitPath(g, p, true);
+      g.fillStyle = col;
+      g.fill();
+    },
+    stroke(p, col, w) {
+      g.beginPath();
+      emitPath(g, p, false);
+      g.strokeStyle = col;
+      g.lineWidth = w;
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      g.stroke();
+    },
+    rect(x, y, w, h, col) {
+      g.fillStyle = col;
+      g.fillRect(x, y, w, h);
+    },
+    text(ch, x, y, S, col) {
+      g.font = `700 ${S}px ${fontCss()}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'alphabetic';
+      g.fillStyle = col;
+      g.fillText(ch, x, y);
+    }
+  };
+}

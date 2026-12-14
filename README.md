@@ -1,6 +1,10 @@
 # Type Garden
 
-Self-contained HTML + Canvas 2D generative typography experiments where botanical gardens grow out of letters as you type. No build step required—open any file directly in a browser or visit the [live gallery](https://prajwal020.github.io/Garden/).
+Canvas 2D generative typography experiments where botanical gardens grow out of letters as you type. Visit the [live gallery](https://prajwal020.github.io/Garden/) or serve this directory with `npx serve .`. The root pages use native ES modules and need no build step when served over HTTP.
+
+To open a page directly from disk, run `node scripts/build.mjs` and open any HTML file in `dist/`. Only the build script requires Node. The pages still request Google Fonts and use fallback fonts when offline.
+
+See [Architecture](docs/ARCHITECTURE.md) and [Adding a species](docs/ADDING_A_SPECIES.md).
 
 ## Editions
 

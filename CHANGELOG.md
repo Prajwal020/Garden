@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 1 — Shared garden engine
+
+- Moved the seven embedded garden engines into native modules with a shared UI, typography, growth, motion, drawing and export pipeline. The gallery retains its specimen artwork.
+- Kept the root URLs. Added a dependency-free standalone build for opening pages from disk.
+- Removed the unused remote presence configuration, no-op connection attempts and associated idle reconnect timers. The optional local BroadcastChannel, cursor interaction and double-tap blooms remain available. Local tabs use a separate random identity so two tabs with the same seed can interact.
+- Replaced Studio's duplicate flower menu list with registered species metadata. Clover demonstrates an opt-in extension without changing the default menu.
+- Added browser checks for standalone loading, planting, local tab isolation, Poster rendering and the Clover example. The original Phase 0 screenshots and tolerance remain unchanged.
+- Prevented a false success message and empty download when MediaRecorder produces no video data. Recording tracks are released after export.
+
 ## [Phase 0] — Audit, Determinism Foundations & Golden Baseline
 
 ### Added
