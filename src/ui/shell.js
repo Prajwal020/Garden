@@ -13,7 +13,14 @@ export function mountShell({ root, theme, vmime, callbacks }) {
     </div>
     <div data-tg="studio"></div>
     ` : ''}
-    <div data-tg="modes"></div>
+    <div data-tg="modes">
+      <a data-tg="back" href="./index.html" aria-label="Back to gallery" title="Back to gallery">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 8H2m5-5L2 8l5 5"/>
+        </svg>
+        <span>Back</span>
+      </a>
+    </div>
     <div data-tg="bar">
       <div data-tg="hints">
         <span data-tg="fine">${fineStart}</span><span data-tg="coarse">tap to type</span>
@@ -68,6 +75,7 @@ export function mountShell({ root, theme, vmime, callbacks }) {
     studioToggle: q('[data-tg="studio-toggle"]'),
     studio: q('[data-tg="studio"]'),
     modes: q('[data-tg="modes"]'),
+    back: q('[data-tg="back"]'),
     bar: q('[data-tg="bar"]'),
     pal: q('[data-tg="pal"]'),
     poster: q('[data-tg="poster"]'),
@@ -194,6 +202,8 @@ export function mountShell({ root, theme, vmime, callbacks }) {
     },
     update({ state, props, preset, pal, fontCss, isLightBg }) {
       const isType = state.mode === 'type';
+      els.back.style.color = isType ? pal.C.text : '#FFFFFF';
+      els.back.style.background = isType ? pal.bg : '#000000';
 
       if (theme.ui.setTintVars) {
         const tint = theme.palettes[state.palette];

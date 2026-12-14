@@ -77,7 +77,7 @@ export function attachInputController({
       }
       return;
     }
-    if (e.target && e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
+    if (e.target?.closest?.('a[href], button') && (e.key === 'Enter' || e.key === ' ')) return;
     const t = now();
     if (e.key === 'Backspace') {
       e.preventDefault();

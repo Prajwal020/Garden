@@ -1,5 +1,9 @@
 # Changelog
 
+## Gallery navigation
+
+- Added a Back link beside Type and Poster in every garden and Studio. It returns to the gallery even when the page was opened directly.
+
 ## Phase 1 — Shared garden engine
 
 - Moved the seven embedded garden engines into native modules with a shared UI, typography, growth, motion, drawing and export pipeline. The gallery retains its specimen artwork.

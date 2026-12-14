@@ -37,6 +37,29 @@ test('standalone pages load from file and every garden supports planting and Pos
     expect(result.planted, ed.id).toBe(1);
     expect(result.text, ed.id).toMatch(/a$/);
     expect(errors, ed.id).toEqual([]);
+    await page.getByRole('link', { name: 'Back to gallery' }).click();
+    await expect(page).toHaveURL(pathToFileURL('dist/index.html').href);
+  }
+});
+
+test('Back returns to the gallery by keyboard and touch without covering Studio', async ({ browser }) => {
+  for (const width of [1280, 390, 320]) {
+    const touch = width < 500;
+    const page = await browser.newPage({ viewport: { width, height: 720 }, hasTouch: touch });
+    await installFontRoutes(page);
+    await installVirtualClock(page);
+    const base = process.env.PW_BASE_URL;
+    await page.goto(base + '/studio.html');
+    const back = page.getByRole('link', { name: 'Back to gallery' });
+    const box = await back.boundingBox();
+    const toggle = await page.locator('[data-tg="studio-toggle"]').boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(toggle.x + toggle.width);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    if (touch) await back.tap();
+    else await back.press('Enter');
+    await expect(page).toHaveURL(base + '/index.html');
+    await page.close();
   }
 });
 

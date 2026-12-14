@@ -606,6 +606,7 @@ export class GardenEngine {
     };
     this._onAppPD = ev => {
       if (this.state.mode !== 'type' || !this.inp) return;
+      if (ev.target.closest('a[href]')) return;
       if (this.theme.isStudio && ev.target && ev.target.closest && ev.target.closest('[data-tg="studio"], [data-tg="top-left"]')) return;
       const touch = ev && ev.pointerType && ev.pointerType !== 'mouse';
       const onCanvas = ev && ev.target === this.cv;
