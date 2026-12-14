@@ -25,3 +25,11 @@ See [Architecture](docs/ARCHITECTURE.md) and [Adding a species](docs/ADDING_A_SP
 - **`Enter`** clears the canvas
 - **Click** anywhere on the canvas to invite a butterfly; **double-click** to plant a bloom
 - Switch to **Poster** in the top-right to edit words, pick a `1080 × 1080` motion preset, and export video or PNG frame loops
+
+## Projects and history
+
+Open **Projects** beside Type and Poster (the folder icon on narrow screens). Enter a name and choose **Save project** to keep a snapshot. Further edits autosave to a separate draft after a short pause. To resume, open **Recent projects** in the same edition and choose **Open**. You can also rename, duplicate or delete a project there.
+
+Use **Undo** and **Redo** in Projects, or press Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z. Each slider drag counts as one edit. **Reset to defaults** can be undone.
+
+Projects and thumbnails stay in this browser's IndexedDB for the current site. Clearing site data removes them. Use **Export JSON** for a backup or to move a project, then **Import JSON** in the same edition. Project files preserve the seed, text and settings. Temporary blossoms, insects, pointer motion and undo history are session-only.

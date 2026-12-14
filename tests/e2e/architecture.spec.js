@@ -93,8 +93,8 @@ test('registered clover draws through Studio generation and both backends', asyn
     let calls = 0;
     const draw = clover.draw;
     clover.draw = (...args) => { calls++; draw(...args); };
-    app.state.species = [clover.id];
-    app.regrowLive();
+    clover.studioDefault = true;
+    app.upd({ species: [clover.id] });
     window.__tgClock.set(6000);
     app.frame();
     const canvasCalls = calls;

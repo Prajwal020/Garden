@@ -4,7 +4,7 @@ import { speciesRegistry } from '../core/registry.js';
  * Builds and updates the custom Studio drawer (typeface chips, species toggles,
  * density/boil/sway sliders, particles, custom color pickers, regrow/demo actions).
  */
-export function mountStudioPanel({ toggleEl, panelEl, theme, state, props, callbacks }) {
+export function mountStudioPanel({ toggleEl, panelEl, theme, callbacks }) {
   panelEl.innerHTML = `
     <div class="st-sec">
       <div class="st-lbl"><span>Typeface</span></div>
@@ -61,6 +61,7 @@ export function mountStudioPanel({ toggleEl, panelEl, theme, state, props, callb
     return { id: f.id, el: b };
   });
 
+  let selected;
   const speciesBox = panelEl.querySelector('[data-st="species"]');
   const speciesChips = speciesRegistry.list(sp => sp.studioDefault).map(sp => {
     const b = document.createElement('button');
@@ -69,7 +70,7 @@ export function mountStudioPanel({ toggleEl, panelEl, theme, state, props, callb
     b.textContent = sp.label;
     b.addEventListener('click', e => {
       e.stopPropagation();
-      const cur = state.species.slice();
+      const cur = selected.slice();
       const idx = cur.indexOf(sp.id);
       if (idx >= 0) {
         if (cur.length > 1) cur.splice(idx, 1);
@@ -96,25 +97,28 @@ export function mountStudioPanel({ toggleEl, panelEl, theme, state, props, callb
     return { id: pt.id, el: b };
   });
 
-  ['density', 'boil', 'sway'].forEach(key => {
-    const inp = panelEl.querySelector(`[data-range="${key}"]`);
-    const lbl = panelEl.querySelector(`[data-val="${key}"]`);
-    if (inp) {
-      inp.addEventListener('input', e => {
-        const v = parseFloat(e.target.value);
-        props[key] = v;
-        if (lbl) lbl.textContent = v.toFixed(1) + '×';
-        if (key === 'density') callbacks.onRegrow();
-      });
+  // Repeated input events in one drag share a token. A change ends the gesture.
+  function bindGesture(input, update) {
+    let gesture;
+    input.addEventListener('input', () => update(input.value, gesture ??= Symbol()));
+    for (const event of ['change', 'pointerup', 'pointercancel', 'blur']) {
+      input.addEventListener(event, () => { gesture = null; });
     }
-  });
+  }
+
+  const ranges = [...panelEl.querySelectorAll('[data-range]')];
+  for (const input of ranges) {
+    const key = input.dataset.range;
+    input.setAttribute('aria-label', input.previousElementSibling.firstElementChild.textContent);
+    bindGesture(input, (v, gesture) => callbacks.onSlider(key, Number(v), gesture));
+  }
 
   const colInputs = {};
   ['bg', 'red', 'accent', 'blue', 'text'].forEach(key => {
     const inp = panelEl.querySelector(`[data-col="${key}"]`);
     if (inp) {
       colInputs[key] = inp;
-      inp.addEventListener('input', e => callbacks.onColorChange(key, e.target.value));
+      bindGesture(inp, (v, gesture) => callbacks.onColorChange(key, v, gesture));
     }
   });
 
@@ -129,6 +133,12 @@ export function mountStudioPanel({ toggleEl, panelEl, theme, state, props, callb
 
   return {
     update({ state: st, pal }) {
+      selected = st.species;
+      for (const input of ranges) {
+        const key = input.dataset.range;
+        input.value = st[key];
+        panelEl.querySelector(`[data-val="${key}"]`).textContent = st[key].toFixed(1) + '×';
+      }
       const isType = st.mode === 'type';
       toggleEl.style.display = isType ? 'inline-block' : 'none';
       toggleEl.textContent = st.studioOpen ? 'Studio ▴' : 'Studio ▾';

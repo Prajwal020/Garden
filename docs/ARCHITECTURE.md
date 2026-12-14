@@ -6,9 +6,23 @@ The root HTML files are the public URLs. Each loads an entry in `src/entries/` a
 
 1. `ui/mobile-input.js` translates keyboard, composition and hidden-input edits into operations on the active letters. `ui/shell.js` and `ui/studio-panel.js` bind controls.
 2. `app/engine.js` owns the live session, clock, random streams, font cache, canvas sizes and event listeners. The theme supplies fonts, palettes, growth rules, motion constants and planting choices.
-3. `core/scene.js` generates letter geometry and word endings in normalized coordinates. `typography/layout.js` measures glyph advances and fits lines. Live typing consumes the seeded type stream in event order. Ambient motion and regrowth use separate streams. Legacy geometry retains its original draw order within a letter.
+3. `core/generate.js` dispatches by generator version. The v1 generator in `core/generator-v1.js` derives plants and word endings from the text and seed. The Type stream advances in text order. Ambient motion and regrowth use separate streams. The engine reuses unchanged plant geometry on single-character edits. `typography/layout.js` measures glyph advances and fits lines.
 4. `renderScene` draws rear stems and blooms, the text, then foreground growth. Species in `botanicals/` receive a backend, position, radius, angle, age, element parameters and palette. Canvas and SVG share the paths in `render/path.js`.
 5. The live engine advances layout easing, pointer lean, particles, visitors and temporary blooms. These interactive effects have history. Only the generator and explicit-time Poster path can be replayed independently of live input.
+
+## Config and reproducibility
+
+`state/config.js` validates and freezes each config. The engine reads its current config from `state/history.js`, which keeps up to 100 previous snapshots in memory. Consecutive inputs during a slider drag share a gesture token. The Studio drawer, export status and browser objects stay outside the config.
+
+Schema version 2 uses `liveText` for Type and `text` for Poster. The schema 1 compatibility format has the same fields except that it uses `text` for both modes and can omit `genVersion`. No project files shipped before Phase 2. Both IndexedDB reads and file imports use the migration and validation path. The importer rejects unknown versions, other editions and unexpected fields. Project files are limited to 64 KiB, and each text field to 2,048 UTF-16 units. Poster retains its existing 40-unit render limit.
+
+The generation key includes edition, generator version, seed, mode, active text, font, species, density and the active Poster preset. Palette, sway, boil and particle controls affect drawing without rebuilding geometry. Viewport changes in Type and new font metrics invalidate the fitted scene. The scene hash rounds numeric values to four decimal places and excludes the seed itself. Compare hashes with the same font metrics and dimensions. Use visual comparison across engines.
+
+The v1 geometry fixtures in `tests/unit/state.test.js` use fixed glyph widths. Future artistic changes require a new generator version and a new dispatch branch. Preserve the v1 path, including the theme constants, layout, species and drawing functions it depends on.
+
+## Project storage
+
+`ui/projects.js` serializes actions and debounces edits for 900 ms. `state/projects.js` stores the name, edition, config, timestamp, draft flag and a small PNG preview together in IndexedDB. Named saves promote the working draft to a snapshot. Editing a snapshot creates another draft. Opening the page starts with the edition defaults so a saved draft only replaces the canvas when explicitly opened. Storage failures leave the in-memory config and file controls available. No project data is written to localStorage.
 
 ## Poster and exports
 
@@ -21,6 +35,7 @@ PNG repaints the live canvas without the caret. SVG uses the vector backend and 
 - Serve the repository root over HTTP, for example with `npx serve .`. Deploy the root HTML, `styles/` and `src/` together. Paths are relative to support a project subdirectory.
 - Run `node scripts/build.mjs` for direct opening from disk. The script embeds local styles and maps relative static imports to inline module data URLs. Use a browser with import map support. External fonts still require connectivity. Rebuild after editing source.
 - Run `npm ci` and `npm run test:e2e` with Chrome or Playwright Chromium available. The golden suite uses local font fixtures and a virtual clock. The architecture suite also builds and opens the standalone pages.
-- Use `?tgseed=7` to repeat a typing session with the same input timing. `?tglocal` enables same-origin tab interaction for that edition. No presence server is involved.
+- Run `npm run test:unit` to check RNG streams, geometry hashes, migrations, import fuzzing and history.
+- Use `?tgseed=7` to repeat the same generated artwork. The timing of the live reveal still follows typing. `?tglocal` enables same-origin tab interaction for that edition. No presence server is involved.
 
 See [Adding a species](ADDING_A_SPECIES.md) for the extension contract.

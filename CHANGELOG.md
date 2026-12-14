@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 2 — Reproducible gardens, history and projects
+
+- Separated live animation timing from generated geometry. Clearing, retyping and reloading the same config reproduce the same plants. Regrow now changes the stored seed.
+- Froze generator v1 with reference hashes for Type and Poster in every edition. Added config validation, migration, quantized scene hashes and invalid-file tests.
+- Added undo, redo and reset across the seven interactive pages. A slider drag is one history step.
+- Added Projects with IndexedDB snapshots, previews, separate autosaved drafts, rename, duplicate, confirmed deletion and JSON import/export. Storage failures leave JSON export available.
+
 ## Gallery navigation
 
 - Added a Back link beside Type and Poster in every garden and Studio. It returns to the gallery even when the page was opened directly.

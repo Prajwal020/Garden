@@ -14,12 +14,20 @@ export function mountShell({ root, theme, vmime, callbacks }) {
     <div data-tg="studio"></div>
     ` : ''}
     <div data-tg="modes">
-      <a data-tg="back" href="./index.html" aria-label="Back to gallery" title="Back to gallery">
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 8H2m5-5L2 8l5 5"/>
-        </svg>
-        <span>Back</span>
-      </a>
+      <div data-tg="navigation">
+        <a data-tg="back" href="./index.html" aria-label="Back to gallery" title="Back to gallery">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 8H2m5-5L2 8l5 5"/>
+          </svg>
+          <span>Back</span>
+        </a>
+        <button type="button" data-tg="projects" aria-label="Projects" aria-haspopup="dialog" title="Projects and history">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+            <path d="M2 5a1 1 0 0 1 1-1h5l2 2h7a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/>
+          </svg>
+          <span>Projects</span>
+        </button>
+      </div>
     </div>
     <div data-tg="bar">
       <div data-tg="hints">
@@ -75,7 +83,8 @@ export function mountShell({ root, theme, vmime, callbacks }) {
     studioToggle: q('[data-tg="studio-toggle"]'),
     studio: q('[data-tg="studio"]'),
     modes: q('[data-tg="modes"]'),
-    back: q('[data-tg="back"]'),
+    navigation: q('[data-tg="navigation"]'),
+    projects: q('[data-tg="projects"]'),
     bar: q('[data-tg="bar"]'),
     pal: q('[data-tg="pal"]'),
     poster: q('[data-tg="poster"]'),
@@ -202,8 +211,9 @@ export function mountShell({ root, theme, vmime, callbacks }) {
     },
     update({ state, props, preset, pal, fontCss, isLightBg }) {
       const isType = state.mode === 'type';
-      els.back.style.color = isType ? pal.C.text : '#FFFFFF';
-      els.back.style.background = isType ? pal.bg : '#000000';
+      els.navigation.style.color = isType ? pal.C.text : '#FFFFFF';
+      els.navigation.style.setProperty('--nav-bg', isType ? pal.bg : '#000000');
+      els.projects.disabled = state.busy;
 
       if (theme.ui.setTintVars) {
         const tint = theme.palettes[state.palette];

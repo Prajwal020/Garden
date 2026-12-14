@@ -5,10 +5,13 @@ import { createClock } from '../core/clock.js';
 import { createRng } from '../core/rng.js';
 import { eo } from '../core/math.js';
 import { createLoop } from '../core/loop.js';
-import { generateLetter, generateWordEnding, generatePosterScene, renderScene, renderPosterFrame } from '../core/scene.js';
+import { renderScene, renderPosterFrame } from '../core/scene.js';
+import { generate, generationKey, generationHash, sceneHash } from '../core/generate.js';
+import { defaultConfig, validateConfig, validText, MAX_TEXT } from '../state/config.js';
+import { History } from '../state/history.js';
 import { registerAllSpecies } from '../botanicals/index.js';
 import { createCanvasBackend } from '../render/canvas-backend.js';
-import { measureGlyphWidth, layoutCore } from '../typography/layout.js';
+import { measureGlyphWidth } from '../typography/layout.js';
 import { ButterflySystem, isLightHex } from '../environment/organisms.js';
 import { ParticleSystem, drawPosterAmbience } from '../environment/particles.js';
 import { drawRipples } from '../environment/ripples.js';
@@ -16,6 +19,7 @@ import { exportPNG } from '../export/png.js';
 import { exportSVG } from '../export/svg.js';
 import { detectVideoMime, exportPosterVideo, exportPosterFrames } from '../export/video.js';
 import { attachInputController } from '../ui/mobile-input.js';
+import { mountProjects } from '../ui/projects.js';
 import { mountShell } from '../ui/shell.js';
 import { mountStudioPanel } from '../ui/studio-panel.js';
 
@@ -29,25 +33,9 @@ export class GardenEngine {
     this.theme = theme;
     this.rootEl = rootEl;
     this.clock = createClock();
-    this.props = { boil: true, recoil: 20, density: 1, showHint: true, ...(theme.defaultProps || {}) };
-
-    const sm = /[?&]tgseed=(-?\d+)/.exec(window.location.search);
-    const seed = sm ? parseInt(sm[1], 10) : theme.defaultSeed;
-
-    this.state = {
-      mode: 'type',
-      preset: 'breathe',
-      palette: 0,
-      customColors: null,
-      fontId: theme.defaultFontId || null,
-      species: theme.defaultSpecies ? theme.defaultSpecies.slice() : null,
-      particles: theme.defaultParticles || 'none',
-      studioOpen: true,
-      text: theme.defaultText,
-      seed,
-      status: '',
-      busy: false
-    };
+    const seed = new URLSearchParams(location.search).get('tgseed');
+    this.history = new History(defaultConfig(theme, seed && /^-?\d+$/.test(seed) ? Number(seed) : undefined));
+    this.ui = { studioOpen: true, busy: false, status: '' };
 
     this.vmime = detectVideoMime();
     this.particles = new ParticleSystem(theme.particles || 'none');
@@ -61,15 +49,15 @@ export class GardenEngine {
         onModeSelect: id => {
           if (id === 'poster' && this.state.mode !== 'poster') {
             this.upd({ mode: 'poster', text: this.liveText() || this.state.text });
-            this.shell.syncTextInput(this.state.text);
           } else if (id === 'type' && this.state.mode !== 'type') {
-            this.setState({ mode: 'type' }, () => {
-              this.resize();
-              if (this.inputCtrl) this.inputCtrl.focus();
-            });
+            this.upd({ mode: 'type' });
+            this.inputCtrl.focus();
           }
         },
-        onPaletteSelect: i => this.setState({ palette: i, customColors: null }, () => this.inputCtrl && this.inputCtrl.refocus()),
+        onPaletteSelect: i => {
+          this.upd({ palette: i, customColors: null });
+          this.inputCtrl.refocus();
+        },
         onSavePNG: () => {
           this.savePNG();
           if (this.inputCtrl) this.inputCtrl.refocus();
@@ -78,7 +66,13 @@ export class GardenEngine {
           this.saveSVG();
           if (this.inputCtrl) this.inputCtrl.refocus();
         },
-        onPosterText: text => this.upd({ text }),
+        onPosterText: text => {
+          if (validText(text)) this.upd({ text });
+          else {
+            this.shell.syncTextInput(this.state.text);
+            this.projects.notify('Use printable text for the poster.');
+          }
+        },
         onRegrowSeed: () => this.upd({ seed: Math.floor(this.seedRand() * 1e6) }),
         onPresetSelect: id => this.upd({ preset: id }),
         onExportVideo: () => this.exportVideo(),
@@ -89,46 +83,29 @@ export class GardenEngine {
     this.cv = this.shell.els.cv;
     this.pcv = this.shell.els.pcv;
     this.inp = this.shell.els.inp;
-    this.shell.syncTextInput(this.state.text);
+    this.shell.els.pText.maxLength = MAX_TEXT;
 
     if (theme.isStudio) {
       this.studioPanel = mountStudioPanel({
         toggleEl: this.shell.els.studioToggle,
         panelEl: this.shell.els.studio,
         theme,
-        state: this.state,
-        props: this.props,
         callbacks: {
-          onToggleOpen: () => this.setState({ studioOpen: !this.state.studioOpen }),
-          onFontChange: f => {
-            this.setState({ fontId: f.id }, () => {
-              this.cache = {};
-              this.layout();
-              this.buildPoster();
-              if (document.fonts) {
-                document.fonts.load(`700 100px ${f.css}`).then(() => {
-                  this.cache = {};
-                  this.layout();
-                  this.buildPoster();
-                }).catch(() => {});
-              }
-            });
-          },
-          onSpeciesChange: cur => this.setState({ species: cur }, () => this.regrowLive()),
-          onParticleChange: id => {
-            this.particles.clear();
-            this.setState({ particles: id });
-          },
-          onColorChange: (key, val) => {
+          onToggleOpen: () => this.setUI({ studioOpen: !this.ui.studioOpen }),
+          onFontChange: f => this.upd({ fontId: f.id }),
+          onSpeciesChange: species => this.upd({ species }),
+          onParticleChange: particles => this.upd({ particles }),
+          onSlider: (key, value, gesture) => this.upd({ [key]: value }, gesture),
+          onColorChange: (key, val, gesture) => {
             const base = this.pal();
             const custom = this.state.customColors
               ? { ...this.state.customColors }
               : { bg: base.bg, red: base.C.red, accent: base.C.accent, blue: base.C.blue, text: base.C.text, line: base.C.line };
             custom[key] = val;
-            this.setState({ customColors: custom });
+            this.upd({ customColors: custom }, gesture);
           },
-          onRegrow: () => this.regrowLive(),
-          onDemo: () => this.seedDemo(this.theme.altDemoText || 'wild type')
+          onRegrow: () => this.upd({ seed: Math.floor(this.seedRand() * 1e6) }),
+          onDemo: () => this.upd({ liveText: this.theme.altDemoText || 'wild type' })
         }
       });
     }
@@ -140,8 +117,11 @@ export class GardenEngine {
     return this.clock.now();
   }
 
+  get state() {
+    return this.history.current;
+  }
+
   initSeeds(seed = this.state.seed) {
-    this.rand = createRng(seed, 'type');
     this.ambRand = createRng(seed, 'ambient');
     this.seedRand = createRng(seed, 'regrow');
   }
@@ -171,216 +151,189 @@ export class GardenEngine {
     return this.theme.presets.find(p => p.id === this.state.preset) || this.theme.presets[0];
   }
 
-  setState(patch, cb) {
-    Object.assign(this.state, patch);
+  setUI(patch) {
+    Object.assign(this.ui, patch);
     this.updateUI();
-    if (cb) cb();
   }
 
-  upd(patch) {
-    if (patch && 'seed' in patch) this.initSeeds(patch.seed);
-    this.setState(patch, () => this.buildPoster());
+  upd(patch, gesture, event) {
+    if (this.ui.busy) return;
+    const previous = this.state;
+    const next = validateConfig({ ...previous, ...patch }, this.theme);
+    if (this.history.commit(next, gesture)) this.applyConfig(previous, event);
+  }
+
+  undo(redo = false) {
+    const previous = this.state;
+    if (!this.ui.busy && this.history.move(redo)) this.applyConfig(previous);
+  }
+
+  applyConfig(previous, event) {
+    const c = this.state;
+    if (c.seed !== previous.seed) this.initSeeds();
+    if (c.particles !== previous.particles || !c.liveText) this.particles.clear();
+    if (c.fontId !== previous.fontId) {
+      this.cache = {};
+      this.loadFont();
+    }
+    if (event?.add || event?.wither) this.projects.update();
+    else this.updateUI();
+    if (c.mode === 'type' && previous.mode !== 'type') this.resize();
+    this.rebuild(event);
+    if (!event?.restored) this.projects?.changed();
+  }
+
+  restore(config) {
+    this.butterflies.reset();
+    this.planting = new Planting(this.theme);
+    this.particles.clear();
+    this.upd(config, null, { restored: true, snap: true });
+    this.initSeeds();
+  }
+
+  loadFont() {
+    if (!document.fonts) return;
+    const font = this.F;
+    document.fonts.load(`700 100px ${font}`).then(() => {
+      if (font !== this.F) return;
+      this.cache = {};
+      this.rebuild({ force: true });
+    }).catch(() => {});
   }
 
   updateUI() {
+    const state = { ...this.state, ...this.ui };
+    if (this.shell.els.pText.value !== state.text) this.shell.syncTextInput(state.text);
     const pal = this.pal();
     if (this.tabs) this.tabs.layer.hidden = this.state.mode !== 'type';
     this.shell.update({
-      state: this.state,
-      props: this.props,
+      state,
+      props: this.theme.defaultProps || {},
       preset: this.preset(),
       pal,
       fontCss: this.F,
       isLightBg: isLightHex(pal.bg)
     });
-    if (this.studioPanel) this.studioPanel.update({ state: this.state, pal });
+    if (this.studioPanel) this.studioPanel.update({ state, pal });
+    this.projects?.update();
   }
 
   mw(ch) {
     return measureGlyphWidth(this.g, this.cache, this.F, ch);
   }
 
-  layout(snap = false) {
-    if (!this.W) return;
-    const A = this.letters.filter(l => !l.dead);
-    const res = layoutCore(A, this.W, this.H, this.wrapped, ch => this.mw(ch));
-    this.wrapped = res.wrapped;
-    A.forEach(l => {
-      if (l.x == null) {
-        l.x = l.tx;
-        l.y = l.ty;
-      }
-    });
-    const S = res.S;
-    const last = A[A.length - 1];
-    this.St = S;
-    this.ctx_ = last ? last.tx + last.tw / 2 + 0.07 * S : this.W / 2;
-    this.cty = last ? last.ty - 0.33 * S : this.H / 2;
-    if (snap || !this.Sd) {
-      this.Sd = S;
-      this.cx = this.ctx_;
-      this.cy = this.cty;
-      A.forEach(l => {
-        l.x = l.tx;
-        l.y = l.ty;
-      });
-    }
-  }
-
   resize() {
     const r = this.cv.getBoundingClientRect();
-    const d = window.devicePixelRatio || 1;
-    if (!r.width) return;
+    if (!r.width || !r.height) return;
     this.W = r.width;
     this.H = r.height;
-    this.dpr = d;
-    this.cv.width = Math.round(r.width * d);
-    this.cv.height = Math.round(r.height * d);
-    this.layout(true);
+    this.dpr = window.devicePixelRatio || 1;
+    this.cv.width = Math.round(this.W * this.dpr);
+    this.cv.height = Math.round(this.H * this.dpr);
+    // The opening Studio sample grows from the same empty-canvas scale as live text.
+    if (!this.scene && this.theme.demoText) {
+      this.Sd = this.H * 0.28;
+      this.cx = this.W / 2;
+      this.cy = this.H / 2;
+    }
+    this.rebuild({ snap: !!this.scene });
   }
 
   liveText() {
-    return (this.letters || []).filter(l => !l.dead).map(l => l.ch).join('').trim();
+    return this.state.liveText.trim();
   }
 
   add(ch, now) {
-    const A = this.letters.filter(l => !l.dead);
-    const last = A[A.length - 1];
-    const emit = this.theme.emission;
-    if (ch === ' ') {
-      if (last && last.ch !== ' ') {
-        last.cut = now;
-        last.endEls = generateWordEnding({
-          letter: last,
-          rel: now - last.birth,
-          measureWidth: c => this.mw(c),
-          theme: this.theme,
-          rand: this.rand,
-          opts: { density: this.props.density ?? 1, species: this.state.species }
-        });
-        if (emit && emit.onSpace) {
-          this.particles.emit({
-            x: last.x || this.cx,
-            y: (last.y || this.cy) - (this.Sd || 100) * (emit.offsetY ?? 0.5),
-            count: emit.onSpace,
-            S: this.Sd || 120,
-            now,
-            rand: this.ambRand,
-            studioParticleMode: this.state.particles
-          });
-        }
-      }
-      this.letters.push({ ch: ' ', id: this.uid++, birth: now, els: [] });
-      this.layout();
+    const liveText = this.state.liveText + ch;
+    if (liveText.length > MAX_TEXT || !validText(ch)) {
+      this.projects?.notify('Use printable text up to ' + MAX_TEXT + ' characters.');
       return;
     }
-    const same = last && last.ch !== ' ';
-    const ws = same ? last.ws : Math.floor(this.rand() * 1e9);
-    const wi = same ? last.wi + 1 : 0;
-    const l = generateLetter({
-      ch,
-      id: this.uid++,
-      ws,
-      wi,
-      prev: same ? last : null,
-      measureWidth: c => this.mw(c),
-      theme: this.theme,
-      rand: this.rand,
-      opts: { density: this.props.density ?? 1, species: this.state.species }
-    });
-    l.birth = now;
-    l.tb = now;
-    this.letters.push(l);
-    this.layout();
-    if (emit && emit.onChar) {
-      this.particles.emit({
-        x: l.tx || this.cx,
-        y: (l.ty || this.cy) - (this.St || 100) * (emit.charOffsetY ?? 0.5),
-        count: emit.onChar,
-        S: this.Sd || 120,
-        now,
-        rand: this.ambRand,
-        studioParticleMode: this.state.particles
-      });
-    }
+    this.upd({ liveText }, null, { add: ch, now });
   }
 
   wither(now) {
-    const A = this.letters.filter(l => !l.dead);
-    const last = A[A.length - 1];
-    if (!last) return;
-    last.dead = now;
-    const emit = this.theme.emission;
-    if (emit && emit.onWither && last.ch !== ' ') {
-      this.particles.emit({
-        x: last.x || this.cx,
-        y: (last.y || this.cy) - (this.Sd || 100) * 0.5,
-        count: emit.onWither,
-        S: this.Sd || 120,
-        now,
-        rand: this.ambRand,
-        studioParticleMode: this.state.particles
-      });
-    }
-    const pv = A[A.length - 2];
-    if (pv && pv.ch !== ' ') {
-      pv.cut = null;
-      pv.endEls = null;
-      pv.tb = now;
-    }
-    this.layout();
+    const chars = Array.from(this.state.liveText);
+    if (!chars.pop()) return;
+    this.upd({ liveText: chars.join('') }, null, { wither: true, now });
   }
 
-  regrowLive() {
-    const active = this.letters.filter(l => !l.dead);
-    for (let i = 0; i < active.length; i++) {
-      const l = active[i];
-      if (l.ch === ' ') continue;
-      const fresh = generateLetter({
-        ch: l.ch,
-        id: l.id,
-        ws: l.ws,
-        wi: l.wi,
-        prev: l.prev,
-        measureWidth: c => this.mw(c),
-        theme: this.theme,
-        rand: this.rand,
-        opts: { density: this.props.density ?? 1, species: this.state.species }
-      });
-      l.els = fresh.els;
-      l.tend = fresh.tend;
-      l.endEls = l.cut != null
-        ? generateWordEnding({
-            letter: l,
-            rel: l.cut - l.birth,
-            measureWidth: c => this.mw(c),
-            theme: this.theme,
-            rand: this.rand,
-            opts: { density: this.props.density ?? 1, species: this.state.species }
-          })
-        : null;
-    }
-    this.buildPoster();
+  get sceneHash() {
+    return sceneHash(this.scene);
   }
 
-  seedDemo(str) {
-    this.letters = [];
-    this.particles.clear();
-    let now = this.now() - str.length * 90;
-    for (const ch of str) {
-      now += 90;
-      this.add(ch, now);
-    }
-  }
-
-  buildPoster() {
-    if (!this.g) return;
-    this.P = generatePosterScene(this.state, this.state.seed, {
-      measureWidth: c => this.mw(c),
-      theme: this.theme,
-      opts: { density: this.props.density ?? 1, species: this.state.species }
+  rebuild(event = {}) {
+    if (!this.W) return;
+    const c = this.state;
+    const key = generationKey(c);
+    const poster = c.mode === 'poster';
+    if (!event.force && key === this.key &&
+        (poster || (this.scene.width === this.W && this.scene.height === this.H))) return;
+    const scene = generate(c, {
+      theme: this.theme, measureWidth: ch => this.mw(ch), width: this.W, height: this.H,
+      prefix: event.add || event.wither ? this.scene.letters : null
     });
-    this.pt0 = this.now();
+    this.key = key;
+    this.generationHash = generationHash(c);
+    this.scene = scene;
+    if (poster) {
+      this.P = scene;
+      this.pt0 = this.now();
+      return;
+    }
+    this.syncLetters(scene, event);
+  }
+
+  // Time and easing belong to the live session. Keep them off the generated scene.
+  syncLetters(scene, event) {
+    const now = event.now ?? this.now();
+    const active = event.restored ? [] : this.letters.filter(l => !l.dead);
+    const dead = event.add || event.wither ? this.letters.filter(l => l.dead) : [];
+    const fresh = scene.letters.map((letter, index) => {
+      const old = active[index];
+      const same = old && old.ch === letter.ch && old.id === letter.id;
+      const birth = same ? old.birth : now - (scene.letters.length - index - 1) * 90;
+      return {
+        ...letter, birth,
+        tb: same && !(old.endEls && !letter.endEls) ? old.tb : now,
+        cut: letter.endEls ? (same && old.cut != null ? old.cut : now) : null,
+        x: same && !event.snap ? old.x : letter.tx,
+        y: same && !event.snap ? old.y : letter.ty,
+        lean: same ? old.lean : undefined
+      };
+    });
+    const last = fresh.at(-1);
+    this.St = scene.S;
+    this.ctx_ = last ? last.tx + last.tw / 2 + 0.07 * scene.S : this.W / 2;
+    this.cty = last ? last.ty - 0.33 * scene.S : this.H / 2;
+    if (event.snap || !this.Sd) {
+      this.Sd = scene.S;
+      this.cx = this.ctx_;
+      this.cy = this.cty;
+    }
+    const emit = this.theme.emission;
+    if (event.wither && active.length) {
+      const removed = active.at(-1);
+      dead.push({ ...removed, dead: now || Number.EPSILON });
+      if (removed.ch !== ' ') this.emit(removed, emit?.onWither, now);
+    } else if (event.add === ' ') {
+      const prev = fresh.at(-2);
+      if (prev && prev.ch !== ' ') this.emit(prev, emit?.onSpace, now, emit?.offsetY);
+    } else if (event.add) {
+      this.emit(last, emit?.onChar, now, emit?.charOffsetY, true);
+    } else if (!active.length && this.theme.demoText && this.state.liveText === this.theme.demoText) {
+      for (const letter of fresh) this.emit(letter, emit?.onChar, letter.birth, emit?.charOffsetY, true);
+    }
+    this.letters = [...fresh, ...dead];
+  }
+
+  emit(letter, count, now, offset = 0.5, target = false) {
+    if (!count) return;
+    this.particles.emit({
+      x: target ? letter.tx : letter.x,
+      y: (target ? letter.ty : letter.y) - (target ? this.St : this.Sd) * offset,
+      count, S: this.Sd || 120, now, rand: this.ambRand, studioParticleMode: this.state.particles
+    });
   }
 
   mainState() {
@@ -389,12 +342,13 @@ export class GardenEngine {
       S: this.Sd,
       C: this.pal().C,
       theme: this.theme,
-      boil: this.props.boil ?? (this.theme.isStudio ? 1 : true),
-      recoil: this.props.recoil ?? 20,
+      live: true,
+      boil: this.state.boil,
+      recoil: this.theme.defaultProps?.recoil ?? 20,
       speed: 1,
       wither: this.theme.wither ?? 260,
       face: true,
-      sway: this.theme.isStudio ? this.props.sway : !!this.theme.sway
+      sway: this.state.sway
     };
   }
 
@@ -455,7 +409,7 @@ export class GardenEngine {
     const pMode = this.theme.particles;
     renderPosterFrame(this.P, t, B, {
       pal,
-      props: this.props,
+      props: this.state,
       theme: this.theme,
       posterFly: (bk, tt, poster, C, perch) => this.butterflies.posterFly(bk, tt, poster, C, perch),
       drawUnderlay: this.theme.ripples ? (bk, tt, sc) => drawRipples(bk, tt, sc) : null,
@@ -470,7 +424,7 @@ export class GardenEngine {
     this._frameDt = dt;
 
     if (this.state.mode === 'poster') {
-      if (this.pcv && !this.state.busy) this.posterDraw(this.pcv.getContext('2d'), now - (this.pt0 || 0));
+      if (this.pcv && !this.ui.busy) this.posterDraw(this.pcv.getContext('2d'), now - (this.pt0 || 0));
       return;
     }
 
@@ -486,6 +440,29 @@ export class GardenEngine {
     }
     this.letters = this.letters.filter(l => !(l.dead && now - l.dead > 300));
     this.paint(now, true);
+  }
+
+  thumbnail() {
+    // Render a settled preview so saving during typing never captures a blank frame.
+    const canvas = document.createElement('canvas');
+    const { width, height, letters, S } = this.scene;
+    const scale = 192 / Math.max(width, height);
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const g = canvas.getContext('2d');
+    const pal = this.pal();
+    g.scale(scale, scale);
+    g.fillStyle = pal.bg;
+    g.fillRect(0, 0, width, height);
+    const still = letters.map(l => ({
+      ...l, x: l.tx, y: l.ty, birth: 0, tb: 0, cut: l.endEls ? 0 : null
+    }));
+    renderScene({
+      letters: still, S, C: pal.C, theme: this.theme, recoil: 20
+    }, 10000, createCanvasBackend(g, this.F), {
+      drawUnderlay: this.theme.ripples ? drawRipples : null
+    });
+    return canvas.toDataURL('image/png');
   }
 
   savePNG() {
@@ -522,8 +499,8 @@ export class GardenEngine {
   }
 
   exportVideo() {
-    if (!this.P || this.state.busy) {
-      if (!this.vmime && !this.state.busy) this.setState({ status: 'Video export isn’t supported in this browser — use PNG frames.' });
+    if (!this.P || this.ui.busy) {
+      if (!this.vmime && !this.ui.busy) this.setUI({ status: 'Video export isn’t supported in this browser — use PNG frames.' });
       return;
     }
     exportPosterVideo({
@@ -531,23 +508,22 @@ export class GardenEngine {
       poster: this.P,
       filenameBase: this.fname(),
       drawFrame: (g, t) => this.posterDraw(g, t),
-      setState: patch => this.setState(patch)
+      setState: patch => this.setUI(patch)
     });
   }
 
   exportFrames() {
-    if (!this.P || this.state.busy) return;
+    if (!this.P || this.ui.busy) return;
     exportPosterFrames({
       poster: this.P,
       filenameBase: this.fname(),
       drawFrame: (g, t) => this.posterDraw(g, t),
-      setState: patch => this.setState(patch)
+      setState: patch => this.setUI(patch)
     });
   }
 
   mount() {
     this.letters = [];
-    this.uid = 1;
     this.cache = {};
     this.Sd = 0;
     this.St = 0;
@@ -567,16 +543,12 @@ export class GardenEngine {
     this.resize();
     this.inputCtrl = attachInputController({
       inputEl: this.inp,
-      isTypeMode: () => this.state.mode === 'type',
+      isTypeMode: () => this.state.mode === 'type' && !this.projects?.dialog.open,
       isBlockedTarget: this.theme.isStudio ? t => Boolean(t && t.closest && t.closest('[data-tg="studio"]')) : null,
       now: () => this.now(),
       onAddChar: (ch, t) => this.add(ch, t),
       onWither: t => this.wither(t),
-      onClear: () => {
-        this.letters = [];
-        this.particles.clear();
-        this.layout();
-      },
+      onClear: () => this.upd({ liveText: '' }),
       onSavePNG: () => this.savePNG(),
       onSaveSVG: () => this.saveSVG(),
       onResize: () => this.resize(),
@@ -606,7 +578,7 @@ export class GardenEngine {
     };
     this._onAppPD = ev => {
       if (this.state.mode !== 'type' || !this.inp) return;
-      if (ev.target.closest('a[href]')) return;
+      if (ev.target.closest('a[href], [data-tg="projects"]')) return;
       if (this.theme.isStudio && ev.target && ev.target.closest && ev.target.closest('[data-tg="studio"], [data-tg="top-left"]')) return;
       const touch = ev && ev.pointerType && ev.pointerType !== 'mouse';
       const onCanvas = ev && ev.target === this.cv;
@@ -657,27 +629,8 @@ export class GardenEngine {
 
     if (/[?&]tgtest/.test(window.location.search) || window.__tgClock) window.__tg = this;
 
-    if (document.fonts) {
-      if (this.theme.fonts) {
-        this.theme.fonts.forEach(f => {
-          document.fonts.load(`700 100px ${f.css}`).catch(() => {});
-        });
-        document.fonts.ready.then(() => {
-          this.cache = {};
-          this.layout();
-          this.buildPoster();
-        }).catch(() => {});
-      } else {
-        document.fonts.load(`700 100px ${this.F}`).then(() => {
-          this.cache = {};
-          this.layout();
-          this.buildPoster();
-        }).catch(() => {});
-      }
-    }
-
-    if (this.theme.demoText) this.seedDemo(this.theme.demoText);
-    this.buildPoster();
+    this.projects = mountProjects(this);
+    this.loadFont();
     this.updateUI();
 
     this.loop = createLoop({
@@ -688,11 +641,14 @@ export class GardenEngine {
     this.loop.start();
 
     if (!this.inputCtrl.isTouch && this.inp) {
-      setTimeout(() => this.inp && this.inp.focus({ preventScroll: true }), 50);
+      setTimeout(() => {
+        if (document.activeElement === document.body && this.state.mode === 'type') this.inputCtrl.focus();
+      }, 50);
     }
   }
 
   unmount() {
+    this.projects.destroy();
     this.tabs?.close();
     if (this.loop) this.loop.stop();
     if (this.inputCtrl) this.inputCtrl.destroy();
