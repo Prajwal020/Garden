@@ -67,6 +67,7 @@ export function attachInputController({
   };
 
   const onKeyDown = e => {
+    if (e.key === 'Tab') inputEl?.setAttribute('data-tab','');
     if (!isTypeMode()) return;
     if (isBlockedTarget && isBlockedTarget(e.target)) return;
     if (e.metaKey || e.ctrlKey || e.altKey) {
@@ -106,6 +107,7 @@ export function attachInputController({
     }, 0);
   };
   const onPD = e => {
+    inputEl?.removeAttribute('data-tab');
     pointerType = e.pointerType || 'mouse';
   };
 
@@ -146,6 +148,7 @@ export function attachInputController({
     isTouch: touch,
     getPointerType: () => pointerType,
     refocus() {
+      if (document.activeElement?.matches('button:focus-visible')) return;
       if (pointerType === 'mouse' && isTypeMode() && inputEl) inputEl.focus({ preventScroll: true });
     },
     focus() {

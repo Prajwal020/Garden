@@ -92,7 +92,7 @@ a { color: inherit; text-decoration: none; }
 .cta { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--card-border); color: var(--card-text); transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease; }
 .card:hover .cta, .card:focus-visible .cta { background: var(--card-cta-bg); color: var(--card-cta-fg); border-color: var(--card-cta-bg); }
 
-.bottom { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; font-size: 11px; letter-spacing: 0.04em; color: #777; padding-top: 4px; }
+.bottom { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; font-size: 11px; letter-spacing: 0.04em; color: #8C8C8C; padding-top: 4px; }
 .controls-hint { display: flex; gap: 16px; flex-wrap: wrap; }
 
 @media (max-width: 960px) {
@@ -103,4 +103,10 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 640px) {
   .grid { grid-template-columns: 1fr; }
   .page { padding: 18px 16px 24px; gap: 18px; }
+}
+
+.card:focus-visible, .gh-link:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::after, *::before { animation: none !important; transition: none !important; }
+  .card:hover, .card:focus-visible { transform: none; }
 }

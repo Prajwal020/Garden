@@ -5,9 +5,8 @@ export function drawRipples(B, now, scene) {
   const S = scene.S;
   const col = scene.C.ripple || scene.C.vein;
   const lw = Math.max(0.8, S * 0.012);
-  const act = scene.letters.filter(l => !l.dead && l.ch !== ' ');
-
-  for (const l of act) {
+  for (const l of scene.letters) {
+    if (l.dead || l.ch === ' ') continue;
     const age = (now - l.birth) * (scene.speed || 1);
     if (age < 40) continue;
     const grow = eo(age / 750);

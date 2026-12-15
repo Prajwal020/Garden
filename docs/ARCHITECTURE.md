@@ -53,7 +53,8 @@ The quick PNG action repaints the live canvas without the caret. The export dial
 ## Running and testing
 
 - Serve the repository root over HTTP, for example with `npx serve .`. Deploy the root HTML, `styles/` and `src/` together. Paths are relative to support a project subdirectory.
-- Run `node scripts/build.mjs` for direct opening from disk. The script embeds local styles and maps relative static imports to inline module data URLs. Use a browser with import map support. External fonts still require connectivity. Rebuild after editing source.
+- Run `node scripts/offline.mjs --write` when adding, renaming or removing a module, stylesheet, font or page. The opt-in Projects action saves the files in `offline.json` as a single cache batch. The scoped service worker tries the network first and reads that snapshot on connection failure. It never caches navigation history or data from links.
+- Run `node scripts/build.mjs` for direct opening from disk. The script embeds local styles and maps relative static imports to inline module data URLs. Use a browser with import map support. Each file includes its fonts, license notices and icon. Rebuild after editing source.
 - Run `npm ci` and `npm run test:e2e` with Chrome or Playwright Chromium available. Install `ffprobe` on PATH for native video verification. The golden suite uses local font fixtures and a virtual clock. The architecture suite also builds and opens the standalone pages.
 - Run `npx playwright install firefox webkit` once, then `npm run test:compat` for Firefox and WebKit. Both run the functional tests and compare seeded replays within each engine. The original pixel baselines apply to Chrome only.
 - Run `npm run test:unit` to check RNG streams, geometry hashes, migrations, import fuzzing and history.

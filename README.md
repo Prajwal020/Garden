@@ -1,30 +1,46 @@
-# Type Garden
+# Garden
 
-Canvas 2D generative typography experiments where botanical gardens grow out of letters as you type. Visit the [live gallery](https://prajwal020.github.io/Garden/) or serve this directory with `npx serve .`. The root pages use native ES modules and need no build step when served over HTTP.
+Grow a botanical illustration from your words, then turn it into a print, a looping poster or a living letter.
 
-To open a page directly from disk, run `node scripts/build.mjs` and open any HTML file in `dist/`. Only the build script requires Node. The pages still request Google Fonts and use fallback fonts when offline.
+[Open the live gallery](https://prajwal020.github.io/Garden/) · [Open Studio](https://prajwal020.github.io/Garden/studio.html)
 
-See [Architecture](docs/ARCHITECTURE.md) and [Adding a species](docs/ADDING_A_SPECIES.md).
+![The word Garden grows blue vines and red flowers, then sheds them in a six-second Studio loop](docs/media/hero.gif)
 
 ## Editions
 
-- **`index.html`** — Landing page linking to all 7 garden editions with live botanical specimens.
-- **`type-garden.html`** — Faithful Canvas + plain JavaScript rebuild of Akshat Agarwal's Type Garden (Playfair Display Bold + DM Mono), featuring woven thorny stems, leaves, spring-animated roses, butterflies, 10 palettes, `PNG`/`SVG` export, and `1080 × 1080` Poster loop export.
-- **`sunlit-meadow.html`** — Sunlit Meadow edition using Fraunces Bold, multi-species wildflowers (poppies, daisies, bell buds), warm archival botanical palettes, and a calmer meadow breeze.
-- **`lotus-pond.html`** — Lotus Pond edition using Cormorant Garamond Bold, aquatic blooms (lotus, water lily, flag iris, cattails), notched lily pads, thornless stems, and concentric pond ripples.
-- **`night-bloom.html`** — Bioluminescent Night Bloom edition using Syne Bold, glowing asters, moonflowers, lantern pods, and floating glowing spore particles.
-- **`sakura-wind.html`** — Sakura Wind edition using Bodoni Moda Bold, woody cherry branches, 5-petal notched sakura blossoms, buds, and drifting falling petals.
-- **`desert-bloom.html`** — Desert Bloom edition using Space Grotesk Bold, prickly pear pads, ribbed saguaro arms, agave rosettes, and desert cactus blossoms.
-- **`studio.html`** — Garden Studio interactive remix lab with live switching across all 6 typefaces, 8 flower species, vine density/boil/sway sliders, particle modes, and custom color pickers.
+| [Garden Studio](https://prajwal020.github.io/Garden/studio.html) | [Sunlit Meadow](https://prajwal020.github.io/Garden/sunlit-meadow.html) |
+| --- | --- |
+| ![Mixed flowers growing around the words mix and grow](docs/media/studio.png) | ![Poppies and daisies woven around in bloom](docs/media/sunlit-meadow.png) |
+| Combine six typefaces, species, motion and colours. | Grow warm wildflowers around Fraunces lettering. |
+| **[Lotus Pond](https://prajwal020.github.io/Garden/lotus-pond.html)** | **[Night Bloom](https://prajwal020.github.io/Garden/night-bloom.html)** |
+| ![Still water with pink water lilies and ripples](docs/media/lotus-pond.png) | ![Night glow surrounded by luminous flowers on a dark background](docs/media/night-bloom.png) |
+| Float lotus flowers and lily pads on rippling water. | Watch moonflowers and spores light up Syne letters. |
+| **[Sakura Wind](https://prajwal020.github.io/Garden/sakura-wind.html)** | **[Desert Bloom](https://prajwal020.github.io/Garden/desert-bloom.html)** |
+| ![Sakura wind wrapped in pink cherry blossoms](docs/media/sakura-wind.png) | ![Arid bloom with prickly pears on a sand-coloured ground](docs/media/desert-bloom.png) |
+| Choose spring blossom, summer foliage, autumn leaves or winter snow. | Grow cactus pads and flowers around Space Grotesk lettering. |
+
+### [Type Garden remake](https://prajwal020.github.io/Garden/type-garden.html)
+
+A remake of [Akshat Agarwal’s Type Garden](https://type-garden.vercel.app/) with thorny stems and spiral roses.
+
+![Type Garden remake with red roses and blue stems around in bloom](docs/media/type-garden.png)
 
 ## Controls
 
+- Press **1–7** in the gallery to open the corresponding garden. **Back** returns to the gallery.
 - **Type** to grow stems and flowers from each letter
 - **`Space`** cuts the word's stems and blooms a finishing bouquet
 - **`Backspace`** withers the last letter
 - **`Enter`** clears the canvas
-- **Click** anywhere on the canvas to invite a butterfly; **double-click** to plant a bloom
+- **Click** the canvas to invite a butterfly or **double-click** to plant a bloom. Keyboard users can Tab to **Invite a butterfly** or **Plant a flower** and press Enter or Space.
+- Use **Tab** and **Shift+Tab** to move between controls. Use arrow keys on sliders and lists. **Ctrl/Cmd+S** downloads PNG and **Ctrl/Cmd+Shift+S** downloads SVG in Type mode.
 - Switch to **Poster** in the top-right to edit words, pick a `1080 × 1080` motion preset, and export video or PNG frame loops
+
+## Preview quality and motion
+
+In **Projects → Preview quality**, Auto starts at High and adjusts to frame timing. Pick Low, Balanced, High or Ultra to set the preview manually for this visit. The setting stays out of project files and share links. The quick PNG captures the current canvas. Use **Export & share** for a fresh render at your chosen resolution.
+
+With reduced motion enabled in the operating system, the gallery, typing canvas and poster display still compositions. Living letters fade into the full message. You can scrub Studio manually and export an animation. [See performance measurements and quality settings](docs/PERFORMANCE.md).
 
 ## Botanical preview
 
@@ -42,13 +58,13 @@ Drag the timeline to pause on a frame. Play continues from that position. Restar
 
 ## Creative modes
 
-Open [Studio](studio.html) and choose **Edit → Create** on desktop or **Studio → Create** on a phone.
+Open [Studio](https://prajwal020.github.io/Garden/studio.html) and choose **Edit → Create** on desktop or **Studio → Create** on a phone.
 
 - **Living Letter** lets you edit an occasion template, message, reveal order and speed. Choose **Preview** to try it. Tap to replay, then use Back or Escape to return to editing. **Export & share** selects a read-only link by default. Recipients who prefer reduced motion see a gentle fade into the complete message.
 - **Greeting card** keeps the letter and adds a frame and print size. Choose PNG and leave the resolution at Original for 300 pixels per inch at the listed size.
 - **Wallpaper & artwork** fits your words and plants to a device, aspect ratio or custom size. Keep Auto-fit on for wrapping. Use the clock or desktop guide to position the artwork. Guides stay out of presentations and exported images.
 
-In [Sakura Wind](sakura-wind.html), choose **Projects → Season** to switch between blossoms, green foliage, falling leaves and bare branches with snow.
+In [Sakura Wind](https://prajwal020.github.io/Garden/sakura-wind.html), choose **Projects → Season** to switch between blossoms, green foliage, falling leaves and bare branches with snow.
 
 [Browse the creative previews](docs/previews/phase-5/)
 
@@ -65,3 +81,35 @@ Open **Projects** beside Type and Poster (the folder icon on narrow screens). En
 Use **Undo** and **Redo** in Projects, or press Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z. Each slider drag counts as one edit. **Reset to defaults** can be undone.
 
 Projects and thumbnails stay in this browser's IndexedDB for the current site. Clearing site data removes them. Use **Export JSON** for a backup or to move a project, then **Import JSON** in the same edition. Project files preserve the seed, text and settings. Temporary blossoms, insects, pointer motion and undo history are session-only.
+
+## Offline use and privacy
+
+All project data stays in your browser until you download or share it. Garden has no analytics or tracking. Fonts are bundled locally. A share link contains the message and settings in its URL fragment. Anyone with that link can read them.
+
+- On HTTPS or localhost, choose **Projects → Save gardens offline** and wait for the confirmation. Revisit any edition in the same browser. Run the action again online to refresh the snapshot. Clearing site data removes the offline copy and local projects.
+- To run the source, serve the repository with `npx serve .`. The eight root HTML pages use native ES modules.
+- For a standalone file, run `node scripts/build.mjs`, then open an HTML file in `dist/` from disk. Keep the files together to use gallery navigation. Use JSON to share from disk.
+
+## Architecture and browser support
+
+Edition entry points select a theme. The shared engine passes validated settings and a seed to the generator. The renderer draws the resulting scene at an explicit time using Canvas 2D or SVG. IndexedDB holds local projects and drafts. The site has no runtime dependencies or application server.
+
+[Architecture](docs/ARCHITECTURE.md) · [How to add a species](docs/ADDING_A_SPECIES.md) · [Export matrix](docs/EXPORT_MATRIX.md)
+
+| Browser engine | Editing, local projects and still exports | Animation |
+| --- | --- | --- |
+| Chrome / Chromium | Tested with Playwright, including the visual baseline | PNG frames and supported WebCodecs encoders |
+| Firefox | Functional tests in Playwright Firefox | PNG frames and detected native encoders |
+| WebKit | Functional tests in Playwright WebKit. Physical iOS Safari remains a manual check. | PNG frames and detected native encoders |
+
+The export dialog checks WebM and MP4 support for the selected dimensions and frame rate. Font coverage is Latin. Other characters can fall back to system fonts.
+
+## Development
+
+Run `npm ci`, install Playwright browsers with `npx playwright install`, and put FFmpeg and ffprobe on your path. Run `npm run test:unit`, `npm run test:e2e` and `npm run test:compat`. Regenerate the fixed-seed screenshots and hero with `node scripts/capture-readme-media.mjs`. After changing the asset list, run `node scripts/offline.mjs --write`.
+
+## Credits and license
+
+Prajwal created Sunlit Meadow, Lotus Pond, Night Bloom, Sakura Wind, Desert Bloom and Studio. The [MIT license](LICENSE) covers Prajwal’s original contributions to those editions.
+
+The [Type Garden remake](https://prajwal020.github.io/Garden/type-garden.html) credits [Akshat Agarwal’s original](https://type-garden.vercel.app/). The remake and third-party material are excluded from the MIT grant. The local [Google Fonts](https://github.com/google/fonts) subsets carry their own SIL Open Font License notices. See [NOTICE](NOTICE) for the list.

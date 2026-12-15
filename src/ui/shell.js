@@ -1,3 +1,5 @@
+import { contrast, mix, outlineColor } from '../render/ink.js';
+
 /**
  * Renders and binds the shared top-right mode toggle, bottom typing bar, palette swatches,
  * and 1080x1080 Poster workspace panel across all interactive canvas editions.
@@ -5,7 +7,7 @@
 export function mountShell({ root, theme, callbacks }) {
   const { fineStart, cutAction, backspaceAction, enterAction, regrowLabel, inputAriaLabel } = theme.ui;
   const posterMarkup = `
-    <canvas data-tg="cv"></canvas>
+    <canvas role="img" data-tg="cv"></canvas>
     <input data-tg="input" aria-label="${inputAriaLabel}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
     ${theme.isStudio ? `
     <div data-tg="top-left">
@@ -37,6 +39,8 @@ export function mountShell({ root, theme, callbacks }) {
         <span data-tg="fine">${enterAction}</span><span data-tg="coarse">return ${enterAction.split(' ').slice(1).join(' ') || 'clears'}</span>
       </div>
       <div data-tg="ctrls">
+        <button class="canvas-action" data-action="invite">Invite a butterfly</button>
+        <button class="canvas-action" data-action="plant">Plant a flower</button>
         <div data-tg="pal"></div>
         <button data-tg="btn" data-action="png">PNG</button>
         <button data-tg="btn" data-action="svg">SVG</button>
@@ -50,7 +54,7 @@ export function mountShell({ root, theme, callbacks }) {
         </div>
         <div data-tg="p-sec">
           <div data-tg="p-lbl">Words</div>
-          <input data-tg="p-text" spellcheck="false">
+          <input aria-label="Poster words" data-tg="p-text" spellcheck="false">
           <button data-tg="p-regrow">${regrowLabel}</button>
         </div>
         <div data-tg="p-sec">
@@ -69,7 +73,7 @@ export function mountShell({ root, theme, callbacks }) {
         </div>
       </div>
       <div data-tg="stage">
-        <canvas data-tg="pcanvas" width="1080" height="1080"></canvas>
+        <canvas role="img" data-tg="pcanvas" width="1080" height="1080"></canvas>
       </div>
     </div>
   `;
@@ -130,6 +134,8 @@ export function mountShell({ root, theme, callbacks }) {
     return { i, p, el: b };
   });
 
+  q('[data-action="invite"]').onclick = callbacks.onInvite;
+  q('[data-action="plant"]').onclick = callbacks.onPlant;
   q('[data-action="png"]').addEventListener('click', callbacks.onSavePNG);
   q('[data-action="svg"]').addEventListener('click', callbacks.onSaveSVG);
 
@@ -206,12 +212,23 @@ export function mountShell({ root, theme, callbacks }) {
 
   return {
     els,
+    label(state) {
+      els.cv.setAttribute('aria-label',theme.title + ' · ' + (state.liveText || 'Empty garden'));
+      els.pcv.setAttribute('aria-label',theme.title + ' poster · ' + (state.text || 'Empty poster'));
+    },
     syncTextInput(val) {
       els.pText.value = val;
     },
     update({ state, props, preset, pal, fontCss, isLightBg }) {
+      this.label(state);
+      const ink = contrast(pal.C.text,pal.bg) >= 4.5 ? pal.C.text : outlineColor(pal.bg,pal.C.text);
+      // Preserve the muted labels where their composited colour is readable.
+      let opacity = .62;
+      while (opacity < 1 && contrast(mix(pal.bg,ink,opacity),pal.bg) < 4.55) opacity = Math.min(1,opacity+.04);
+      els.bar.style.setProperty('--tg-hints-opacity',opacity);
+      els.bar.style.setProperty('--tg-btn-opacity',Math.max(.74,opacity));
       const isType = state.mode === 'type';
-      els.navigation.style.color = isType ? pal.C.text : '#FFFFFF';
+      els.navigation.style.color = isType ? ink : '#FFFFFF';
       els.navigation.style.setProperty('--nav-bg', isType ? pal.bg : '#000000');
       els.projects.disabled = state.busy;
 
@@ -236,7 +253,9 @@ export function mountShell({ root, theme, callbacks }) {
 
       els.cv.style.display = isType ? 'block' : 'none';
       els.bar.style.display = isType && (props.showHint ?? true) ? 'flex' : 'none';
-      els.bar.style.color = pal.C.text;
+      els.bar.style.color = ink;
+      els.bar.style.setProperty('--control-bg',pal.bg);
+      els.inp.disabled = !isType;
       els.pal.style.background = pal.bg;
       els.poster.hidden = isType;
 
@@ -257,10 +276,11 @@ export function mountShell({ root, theme, callbacks }) {
 
       for (const m of modeBtns) {
         const active = state.mode === m.id;
+        m.el.setAttribute('aria-pressed',active);
         if (theme.ui.dynamicModeStyles !== false && isType) {
-          m.el.style.background = on(active, pal.C.text, 'transparent');
-          m.el.style.color = on(active, pal.bg, pal.C.text);
-          m.el.style.opacity = on(active, '1', '0.62');
+          m.el.style.background = on(active, ink, 'transparent');
+          m.el.style.color = on(active, pal.bg, ink);
+          m.el.style.opacity = on(active, '1', String(opacity));
         } else {
           m.el.style.background = on(active, '#FFFFFF', 'transparent');
           m.el.style.color = on(active, '#000000', '#BDBDBD');
@@ -270,19 +290,22 @@ export function mountShell({ root, theme, callbacks }) {
 
       for (const sw of swatches) {
         const active = !state.customColors && state.palette === sw.i;
+        sw.el.setAttribute('aria-pressed',active);
         const sameBg = sw.p[1].toLowerCase() === pal.bg.toLowerCase();
         const fallbackBorder = theme.ui.staticInactiveSwatchBorder || borderCol;
-        sw.el.style.borderColor = on(active, pal.C.text, sameBg ? fallbackBorder : 'transparent');
+        sw.el.style.borderColor = on(active, ink, sameBg ? fallbackBorder : 'transparent');
         sw.el.style.setProperty('--sw-scale', on(active, '1.1', '1'));
       }
 
       els.pInfo.textContent = `1:1 · ${preset.T / 1000}s loop`;
       for (const pb of presetBtns) {
         const active = state.preset === pb.id;
+        pb.el.setAttribute('aria-pressed',active);
         pb.el.style.background = on(active, '#161616', 'transparent');
         pb.el.style.borderColor = on(active, '#FFFFFF', '#2A2A2A');
       }
       for (const pp of posterPalBtns) {
+        pp.el.setAttribute('aria-pressed',!state.customColors && state.palette === pp.i);
         pp.el.setAttribute('data-active', !state.customColors && state.palette === pp.i ? 'true' : 'false');
       }
 

@@ -31,6 +31,15 @@ export function mountProjects(engine) {
         <option value="2">V2 · Preview</option>
       </select>
     </label>
+    <label class="project-style">Preview quality
+      <select id="garden-quality">
+        <option value="auto">Auto</option>
+        <option value="low">Low</option>
+        <option value="balanced">Balanced</option>
+        <option value="high">High</option>
+        <option value="ultra">Ultra</option>
+      </select>
+    </label>
     <form>
       <label for="project-name">Save a snapshot</label>
       <div class="project-tools">
@@ -44,13 +53,16 @@ export function mountProjects(engine) {
       <button data-action="output">Export &amp; share</button>
       <input type="file" accept=".json,application/json" aria-label="Import project file" hidden>
     </div>
-    <p role="status"></p>
+    <button data-action="offline" hidden>Save gardens offline</button>
+    <p role="status" aria-live="polite"></p>
     <h3>Recent projects</h3>
     <p>Saved in this browser for this edition. Edits autosave as a separate draft.</p>
-    <ul></ul>`;
+    <ul></ul>
+    ${engine.theme.id === 'type-garden' ? '<p>Remake of <a href="https://type-garden.vercel.app/" target="_blank" rel="noopener">Type Garden by Akshat Agarwal</a>.</p>' : ''}`;
   const toast = document.createElement('div');
   toast.className = 'project-notice';
   toast.setAttribute('role', 'status');
+  toast.setAttribute('aria-live', 'polite');
   document.body.append(dialog, toast);
   const find = selector => dialog.querySelector(selector);
   const action = name => find('[data-action="' + name + '"]');
@@ -59,6 +71,8 @@ export function mountProjects(engine) {
   const status = find('[role=status]');
   const nameInput = find('#project-name');
   const version = find('#garden-version');
+  const quality = find('#garden-quality');
+  quality.onchange = () => engine.setQuality(quality.value);
   version.onchange = () => {
     engine.upd({ genVersion: Number(version.value) });
     close();
@@ -97,6 +111,7 @@ export function mountProjects(engine) {
 
   function update() {
     version.value = engine.state.genVersion;
+    quality.value = engine.quality.mode;
     if (seasons) find('#garden-season').value = engine.state.season;
     action('undo').disabled = !engine.history.past.length;
     action('redo').disabled = !engine.history.future.length;
@@ -235,6 +250,26 @@ export function mountProjects(engine) {
     dialog.showModal();
     flush(false);
     run(refresh);
+  };
+  const offline = action('offline');
+  offline.hidden = location.protocol === 'file:' || !('serviceWorker' in navigator && 'caches' in window);
+  offline.onclick = async () => {
+    offline.disabled = true;
+    notify('Saving the gallery, editions and fonts…');
+    try {
+      const root = new URL('./',location.href);
+      const response = await fetch('./offline.json',{ cache:'reload' });
+      if (!response.ok) throw Error('No asset list');
+      const files = await response.json();
+      const cache = await caches.open('garden-offline-' + root.href);
+      await cache.addAll(files.map(path => new Request(new URL(path,root),{cache:'reload'})));
+      await navigator.serviceWorker.register('./sw.js');
+      await navigator.serviceWorker.ready;
+      offline.textContent = 'Refresh offline copy';
+      notify('Gardens saved for offline use in this browser.');
+    } catch {
+      notify('Could not save gardens offline. Check your connection and browser storage.');
+    } finally { offline.disabled = false; }
   };
   action('close').onclick = close;
   dialog.oncancel = e => {

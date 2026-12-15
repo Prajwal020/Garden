@@ -69,6 +69,7 @@ export class ButterflySystem {
   updateAndDraw(B, now, C, { width, height, perch }) {
     const dt = Math.min(48, now - (this.lastTime != null ? this.lastTime : now));
     this.lastTime = now;
+    if (!this.flies.length) return;
     const byId = {};
     for (const p of perch) byId[p.id] = p;
 
@@ -114,7 +115,7 @@ export class ButterflySystem {
         f.x += f.vx * dt;
         f.y += f.vy * dt + Math.sin(t * 13 + f.seed) * 0.6;
         f.ang += (Math.max(-0.5, Math.min(0.5, f.vx * 1.4)) - f.ang) * 0.1;
-        f.open = Math.abs(Math.cos(t * 17 + f.seed));
+        f.open = Math.abs(Math.cos(t * 8 + f.seed));
         if (f.st === 'fly' && d < 5) {
           f.st = 'sit';
           f.ph = 0;
@@ -153,7 +154,7 @@ export class ButterflySystem {
     let o;
     let ang;
     if (flying) {
-      o = Math.abs(Math.cos(t * 17));
+      o = Math.abs(Math.cos(t * 8));
       p = [p[0] + Math.sin(t * 7) * 6, p[1] + Math.sin(t * 13) * 4];
       ang = vx * 0.3;
     } else {

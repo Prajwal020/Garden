@@ -176,7 +176,10 @@ export function mountOutput(app) {
       signal.throwIfAborted();
       downloadBlob(file,filename);
       status('Download ready · ' + filename);
-      if (quick) dialog.close();
+      if (quick) {
+        dialog.close();
+        app.projects.notify('Download ready · ' + filename);
+      }
     } catch (error) {
       status(signal.aborted ? 'Export cancelled.' : error.message);
     } finally {
@@ -231,9 +234,11 @@ export function mountOutput(app) {
   replay.hidden = true;
   replay.onclick = () => app.replay();
   document.body.append(replay);
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const motionChanged = () => { if (isLetter(app.state)) app.replay(); };
-  motion.addEventListener('change',motionChanged);
+  const description = document.createElement('span');
+  description.className = 'presentation-description';
+  description.setAttribute('role','img');
+  description.hidden = true;
+  document.body.append(description);
   let returnHash = null;
   async function preview() {
     const hash = await encodeHash(app.state,true);
@@ -264,6 +269,8 @@ export function mountOutput(app) {
       app.presenting = !!view;
       app.rootEl.classList.toggle('presenting', !!view);
       app.rootEl.inert = !!view;
+      description.hidden = !view;
+      description.setAttribute('aria-label', (app.state.mode === 'poster' ? app.pcv : app.cv).getAttribute('aria-label'));
       if (view) {
         document.querySelectorAll('dialog[open]').forEach(d => d.close());
         app.rootEl.classList.remove('editing');
@@ -282,6 +289,7 @@ export function mountOutput(app) {
         app.editor.open();
       }
       if (config) app.frame();
+      app.loop.invalidate();
     } catch (error) { app.projects.notify(error.message); }
   }
   window.addEventListener('hashchange',load);
@@ -293,7 +301,7 @@ export function mountOutput(app) {
       controller?.abort();
       window.removeEventListener('hashchange',load);
       window.removeEventListener('keydown',escapePreview);
-      motion.removeEventListener('change',motionChanged);
+      description.remove();
       replay.remove();
       dialog.remove();
     }

@@ -181,9 +181,9 @@ export function drawFlower(B, { x,y,R,rot,e,age,tl }, C) {
   const accent = swap ? C.red : C.accent || C.line;
   const dot = (u,v,r,col) => B.fill(Array.from({length:10},(_,i) =>
     p(u+r*Math.cos(i*tau/10),v+r*Math.sin(i*tau/10))),col);
-  if (C.halo) {
+  if (C.halo && B.effects !== 0) {
     // Small concentric glazes keep the glow vector-based in SVG too.
-    for (let i=0; i<8; i++) {
+    for (let i=0; i<8; i += B.effects === 1 ? 2 : 1) {
       dot(0,0,1.55-.093*i,mix(C.vein,base,.018 + .22*(i/7)**2));
     }
   }

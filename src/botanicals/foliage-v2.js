@@ -13,10 +13,10 @@ export function shadeStem(B, P, from, to, width, e, scene, layer) {
     const u = from + (to-from)*i/steps;
     strokeRange(B,P,u,from+(to-from)*(i+1)/steps,ink,widthAt(u));
   }
-  if (width > 1.7) {
+  if (width > 1.7 && B.effects !== 0) {
     const ridge = P.map(([x,y],i) => [x-widthAt(i/(P.length-1))*.19, y-width*.1]);
     strokeRange(B,ridge,from,to,mix(ink,'#fff6cf',cactus ? .48 : .31),width*(cactus ? .16 : .12));
-    if (cactus) {
+    if (cactus && (B.effects ?? 2) > 1) {
       const shadow = P.map(([x,y]) => [x+width*.32,y]);
       strokeRange(B,shadow,from,to,mix(ink,'#10191a',.35),width*.15);
     }

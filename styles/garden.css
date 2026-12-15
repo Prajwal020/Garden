@@ -260,6 +260,7 @@ html[data-touch] [data-tg="app"] {
   display: flex;
   gap: 20px;
   flex-wrap: wrap;
+  background: var(--control-bg);
   opacity: var(--tg-hints-opacity, 0.62);
 }
 [data-tg="ctrls"] {
@@ -298,7 +299,7 @@ html[data-touch] [data-tg="app"] {
   border-radius: 999px;
 }
 [data-tg="btn"] {
-  background: transparent;
+  background: var(--control-bg);
   border: 1px solid var(--tg-btn-border, var(--tg-border, rgba(255, 255, 255, 0.24)));
   color: var(--tg-btn-color, inherit);
   opacity: var(--tg-btn-opacity, 0.74);
@@ -485,3 +486,51 @@ html[data-touch] [data-tg="app"] {
     padding: 20px 16px calc(32px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+.presentation-description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+:where(button, a, select, input, textarea, summary):focus-visible,
+[data-tg="p-text"]:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #101414;
+}
+[data-tg="sw"]:focus-visible::after {
+  content: attr(aria-label);
+  position: absolute;
+  bottom: 130%;
+  color: #fff;
+  background: #111;
+  padding: 4px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+  font: 11px 'DM Mono', monospace;
+}
+[data-tg="app"]:has([data-tg="input"][data-tab]:focus-visible) [data-tg="hints"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::after, *::before { transition: none !important; animation: none !important; }
+  [data-tg="sw"]:hover { transform: scale(var(--sw-scale,1)); }
+}
+
+.creative .canvas-action { display: none; }
+.canvas-action {
+  position: fixed;
+  left: 50%;
+  top: 24%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 12px;
+  background: #101414;
+  color: white;
+  border-radius: 22px;
+  font: inherit;
+}
+.canvas-action:not(:focus-visible) { clip-path: inset(50%); pointer-events: none; }

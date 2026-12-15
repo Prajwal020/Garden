@@ -40,12 +40,12 @@ export class Planting {
     if (this.blooms.length > 14) this.blooms.shift();
   }
 
-  draw(B, g, time, width, height, S, colors, genVersion) {
+  draw(B, g, time, width, height, S, colors, genVersion, still = false) {
     if (!this.blooms.length) return;
     this.blooms = this.blooms.filter(b => time - b.now < 60000);
     g.save();
     for (const b of this.blooms) {
-      const age = time - b.now;
+      const age = still ? 5000 : time - b.now;
       const fade = eo((age - 57800) / 2200);
       g.globalAlpha = 1 - fade;
       const flower = {

@@ -1,0 +1,25 @@
+Garden
+
+Prajwal created Sunlit Meadow, Lotus Pond, Night Bloom, Sakura Wind,
+Desert Bloom and Studio. The scope of the MIT grant is set out in LICENSE.
+
+Type Garden (type-garden.html) is a remake of Akshat Agarwal's Type Garden
+https://type-garden.vercel.app/
+The remake, including its edition-specific artwork and previews, is excluded
+from that grant. No permission to reuse the original work is asserted.
+
+Third-party materials retain their own terms. The Latin WOFF2 subsets from
+Google Fonts in fonts/ and tests/fixtures/fonts/ are distributed under the
+SIL Open Font License 1.1. Copyright notices and license texts accompany them.
+
+01  Bodoni Moda           fonts/bodonimoda-OFL.txt
+02  Cormorant Garamond    fonts/cormorantgaramond-OFL.txt
+03  DM Mono Regular       fonts/dmmono-OFL.txt
+04  DM Mono Medium        fonts/dmmono-OFL.txt
+05  Fraunces              fonts/fraunces-OFL.txt
+06  Playfair Display      fonts/playfairdisplay-OFL.txt
+07  Space Grotesk         fonts/spacegrotesk-OFL.txt
+08  Syne                  fonts/syne-OFL.txt
+
+Font sources are recorded in tests/fixtures/fonts/manifest.json.
+Upstream license files are at https://github.com/google/fonts/tree/main/ofl

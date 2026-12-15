@@ -42,7 +42,7 @@ export function drawWeather(B, t, scene, config, theme) {
   const rand = createRng(config.seed, 'weather');
   const tau = 2 * Math.PI;
   const period = scene.T || (snow ? 16000 : 9800);
-  for (let i = 0; i < (snow ? 85 : 23); i++) {
+  for (let i = 0; i < Math.round((snow ? 85 : 23) * (B.particles ?? 1)); i++) {
     const u = (rand() + t / period) % 1;
     const x = width * (rand() + .039 * Math.sin(i + tau * u));
     const y = height * u;

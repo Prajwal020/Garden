@@ -20,7 +20,7 @@ export function drawAster(B, { x: cx, y: cy, R, rot, e, age: a, tl }, cc, compac
       const th = k / 18 * Math.PI * 2;
       halo.push(T(Math.cos(th) * R * 1.12 * Math.min(1.1, gs), Math.sin(th) * R * 1.12 * Math.min(1.1, gs), 0));
     }
-    B.fill(halo, cc.halo);
+    if (B.effects !== 0) B.fill(halo, cc.halo);
   }
 
   for (let i = 0; i < np; i++) {
@@ -65,7 +65,7 @@ export function drawMoonflower(B, { x: cx, y: cy, R, rot, e, age: a, tl }, cc) {
     const th = k / 18 * Math.PI * 2;
     halo.push(T(Math.cos(th) * R * 1.15 * Math.min(1.1, s), Math.sin(th) * R * 1.15 * Math.min(1.1, s), 0));
   }
-  B.fill(halo, cc.halo);
+  if (B.effects !== 0) B.fill(halo, cc.halo);
 
   const pts = [];
   for (let k = 0; k < 30; k++) {

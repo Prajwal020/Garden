@@ -49,11 +49,13 @@ export function updateLetterLeans(letters, nearest, S, theme) {
   }
 }
 
+const defaultBounce = { maxT: 2.5, damp: 3.2, freq: 11, ampX: 0.07, ampY: 0.035 };
+
 /** Transforms a rest vertex `(x, y)` through typing bounce, ambient sway, cursor lean, and poster warps. */
-export function warpPoint(scene, l, x, y, now) {
+export function warpPoint(scene, l, x, y, now, out) {
   const S = scene.S;
   const theme = scene.theme;
-  const bounce = theme.bounce || { maxT: 2.5, damp: 3.2, freq: 11, ampX: 0.07, ampY: 0.035 };
+  const bounce = theme.bounce || defaultBounce;
 
   if (l.birth != null && now != null) {
     const t = ((now - l.birth) * (scene.speed || 1)) / 1000;
@@ -97,5 +99,9 @@ export function warpPoint(scene, l, x, y, now) {
     y += l.lean[1] * S * (ft.leanY ?? 0.05) * f;
   }
 
-  return scene.warp ? scene.warp(x, y, l) : [x, y];
+  if (scene.warp) return scene.warp(x, y, l);
+  if (!out) return [x,y];
+  out[0] = x;
+  out[1] = y;
+  return out;
 }

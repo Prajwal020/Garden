@@ -1,5 +1,13 @@
 # Changelog
 
+## Phase 7 — Performance, accessibility and project hygiene
+
+- Added Auto, Low, Balanced, High and Ultra preview quality in Projects. Coalesced resizing, paused hidden previews and reused particle objects, path coordinates and static artwork. [Performance measurements](docs/PERFORMANCE.md) cover all eight pages. Sampled allocations fell but remain above zero.
+- Added local WOFF2 subsets, their SIL Open Font License notices, a favicon and opt-in offline snapshots. Standalone builds now embed fonts and their notices. SVG export reads the bundled typeface.
+- Added reduced-motion previews, canvas labels, live feedback, keyboard alternatives to planting and inviting butterflies, visible focus and contrast-aware controls.
+- Restored [README media](docs/media/) and added a reproducible capture script. Kept the gallery order and number shortcuts as requested. The Type Garden remake is labelled in the gallery and credited in Projects.
+- Added the scoped MIT grant for Prajwal’s original editions and Studio. The remake and third-party materials are excluded. See [NOTICE](NOTICE).
+
 ## Phase 6 — Botanical preview
 
 - Added an opt-in V2 style under Projects in all seven editions. New sessions and older projects keep V1. A saved project or shared link preserves the selected version.

@@ -12,6 +12,9 @@ function movement(scene, e, f, amp, rotAmp) {
   return [0,0,amp ? rotAmp*Math.sin(f*.52 + e.id)*Math.min(1,amp) : 0];
 }
 
+const stemPoints = new WeakMap();
+const anchor = [0,0];
+
 function drawStem(B, e, l, age, kk, scene, now, f, amp, layer, frO) {
   const S = scene.S;
   const ease = scene.genVersion === 2 ? smooth : eo;
@@ -20,7 +23,18 @@ function drawStem(B, e, l, age, kk, scene, now, f, amp, layer, frO) {
   const theme = scene.theme;
   const rotAmp = theme.boil.rotAmp ?? 0.035;
   const j = movement(scene,e,f,amp,rotAmp);
-  const P = e.pts.map(p => warpPoint(scene, l, l.x + p[0] * S + j[0], l.y + p[1] * S + j[1], now));
+  let P = stemPoints.get(e);
+  if (!P) {
+    P = e.pts.map(() => [0,0]);
+    stemPoints.set(e,P);
+  }
+  // Layer 0 always runs first, including for stems wholly in front of the type.
+  if (layer === 0) {
+    for (let i=0; i<P.length; i++) {
+      const p = e.pts[i];
+      P[i] = warpPoint(scene, l, l.x+p[0]*S+j[0], l.y+p[1]*S+j[1], now, P[i]);
+    }
+  }
   const stemCfg = theme.stem;
   const sw = S * (stemCfg.width ?? 0.022) * (e.w || 1);
 
@@ -58,7 +72,7 @@ function drawElement(B, e, l, age, kk, scene, now, f, amp, opts) {
   const theme = scene.theme;
   const rotAmp = theme.boil.rotAmp ?? 0.035;
   const j = movement(scene,e,f,amp,rotAmp);
-  const wx = (x, y) => warpPoint(scene, l, l.x + x * S + j[0], l.y + y * S + j[1], now);
+  const wx = (x, y) => warpPoint(scene, l, l.x + x * S + j[0], l.y + y * S + j[1], now, B.immediate ? anchor : undefined);
   const rw = scene.rotw ? scene.rotw(e) : 0;
 
   if (scene.genVersion === 2 && ['leaf','pad','padCactus','agave'].includes(e.t)) {
@@ -75,6 +89,10 @@ function drawElement(B, e, l, age, kk, scene, now, f, amp, opts) {
     const sc = spr((age - e.d0) / 1000, theme.leafOpts.damping ?? 7, theme.leafOpts.frequency ?? 15) * kk;
     if (sc <= 0) return;
     const p = wx(e.x, e.y);
+    if (B.motifs && kk === 1 && age-e.d0 >= B.motifs.settled) {
+      if (B.motifs.stamp(e,p[0],p[1],e.a+j[2]+rw,e.L*S*1.15, pen =>
+        drawLeaf(pen,0,0,0,e.L*S,e.bend,e.foliage ? {...scene.C,blue:e.foliage} : scene.C,theme.leafOpts))) return;
+    }
     drawLeaf(B, p[0], p[1], e.a + j[2] + rw, e.L * S * sc, e.bend,
       e.foliage ? { ...scene.C, blue: e.foliage } : scene.C, theme.leafOpts);
     return;
@@ -83,6 +101,8 @@ function drawElement(B, e, l, age, kk, scene, now, f, amp, opts) {
     const sc = spr((age - e.d0) / 1000, 6.5, 13) * kk;
     if (sc <= 0) return;
     const p = wx(e.x, e.y);
+    if (B.motifs && kk === 1 && age-e.d0 >= B.motifs.settled &&
+        B.motifs.stamp(e,p[0],p[1],j[2],e.R*S*1.7,pen => drawPad(pen,0,0,e.a,e.R*S,e.rot,scene.C))) return;
     drawPad(B, p[0], p[1], e.a + j[2], e.R * S * sc, e.rot + rw * 0.4, scene.C);
     return;
   }
@@ -113,6 +133,11 @@ function drawElement(B, e, l, age, kk, scene, now, f, amp, opts) {
   if (scene.genVersion === 2 && drawFlower(B,{
     x:p[0], y:p[1], R:e.R*S*kk, rot:e.rot+j[2]+rw+(tl ? tl[0]*leanMul : 0), e, age:a, tl
   },scene.C)) return;
+  if (B.motifs && a >= B.motifs.settled && kk === 1 && !e.spread &&
+      (!tl || (tl[0] === 0 && tl[1] === 0))) {
+    if (B.motifs.stamp(e,p[0],p[1],e.rot+j[2]+rw,e.R*S*2,pen => sp.draw(pen,
+      { x:0, y:0, R:e.R*S, rot:0, e, age:10000, tl:null }, scene.C, !!theme.compact))) return;
+  }
   // Spread petals around the bloom's own centre, keeping the stem anchored.
   const shape = e.spread ? points => points.map(([x, y]) => [p[0] + (x - p[0]) * e.spread, y]) : null;
   sp.draw(
@@ -134,7 +159,7 @@ export function renderScene(scene, t, B, opts = {}) {
   const L = scene.letters;
   const target = B;
   B = protectType(B,scene,scene.C);
-  const act = L.filter(l => !l.dead);
+  const act = L.some(l => l.dead) ? L.filter(l => !l.dead) : L;
   const sp = scene.speed || 1;
   const theme = scene.theme;
 
@@ -152,7 +177,9 @@ export function renderScene(scene, t, B, opts = {}) {
   const kd = l => (l.dead ? 1 - wither((t - l.dead) / scene.wither) : 1);
 
   const drawLayer = layer => {
+    let activeIndex = -1;
     for (const l of L) {
+      if (!l.dead) activeIndex++;
       if (l.ch === ' ' || !l.els) continue;
       const age = (t - l.birth) * sp;
       const kk = kd(l);
@@ -167,8 +194,7 @@ export function renderScene(scene, t, B, opts = {}) {
         l.endEls.forEach(e => each(e, age - delay));
       }
 
-      const i = act.indexOf(l);
-      const nx = i >= 0 ? act[i + 1] : null;
+      const nx = act[activeIndex + 1];
       if (l.tend && (l.dead || !nx || nx.ch === ' ')) {
         let fr = eo(((t - l.tb) * sp - 150) / 450);
         if (l.cut != null) fr *= 1 - eo((t - l.cut) * sp / 150) * Math.min(0.85, scene.recoil / (0.6 * S));

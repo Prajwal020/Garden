@@ -37,6 +37,11 @@ export function drawSpine(B, P, u, s, S, cc) {
   B.stroke([p, [p[0] + Math.cos(d) * L, p[1] + Math.sin(d) * L]], cc.line, Math.max(0.8, S * 0.008));
 }
 
+// Canvas consumes each path synchronously. Recording backends keep their own points.
+const points = n => Array.from({length:n}, () => [0,0]);
+const leafPath = points(26);
+const veinPath = points(9);
+
 /** Draws a curving botanical leaf with optional center midrib vein. */
 export function drawLeaf(B, bx, by, a, L, bend, cc, opts = {}) {
   if (L < 0.5) return;
@@ -51,27 +56,27 @@ export function drawLeaf(B, bx, by, a, L, bend, cc, opts = {}) {
   const sa = Math.sin(a);
   const px = -sa;
   const py = ca;
-  const ax = u => {
-    const b = Math.sin(Math.PI * u) * bend * bendAmp * L;
-    return [bx + ca * u * L + px * b, by + sa * u * L + py * b];
-  };
-  const hw = u => L * hwFactor * Math.sin(Math.PI * Math.pow(u, hwExp));
-  const N = 12;
-  const s1 = [];
-  const s2 = [];
-  for (let i = 0; i <= N; i++) {
-    const u = i / N;
-    const c = ax(u);
-    const w = hw(u);
-    s1.push([c[0] + px * w, c[1] + py * w]);
-    s2.push([c[0] - px * w, c[1] - py * w]);
+  const path = B.immediate ? leafPath : points(26);
+  for (let i=0; i<=12; i++) {
+    const u = i/12;
+    const b = Math.sin(Math.PI*u)*bend*bendAmp*L;
+    const x = bx+ca*u*L+px*b, y = by+sa*u*L+py*b;
+    const w = i === 0 || i === 12 ? 0 : L*hwFactor*Math.sin(Math.PI*Math.pow(u,hwExp));
+    const left = path[i], right = path[25-i];
+    left[0] = x+px*w;
+    left[1] = y+py*w;
+    right[0] = x-px*w;
+    right[1] = y-py*w;
   }
-  const tip = ax(1);
-  const base = ax(0);
-  B.fill([base, ...s1.slice(1, N), tip, tip, ...s2.slice(1, N).reverse(), base], cc.blue);
+  B.fill(path,cc.blue);
   if (L > 6) {
-    const v = [];
-    for (let i = 0; i <= 8; i++) v.push(ax(veinStart + veinSpan * i / 8));
+    const v = B.immediate ? veinPath : points(9);
+    for (let i=0; i<=8; i++) {
+      const u = veinStart + veinSpan*i/8;
+      const b = Math.sin(Math.PI*u)*bend*bendAmp*L;
+      v[i][0] = bx+ca*u*L+px*b;
+      v[i][1] = by+sa*u*L+py*b;
+    }
     B.stroke(v, cc.vein, Math.max(0.8, L * veinScale));
   }
 }

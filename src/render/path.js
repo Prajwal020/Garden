@@ -1,25 +1,23 @@
 /** Emits a smooth midpoint quadratic Bezier path to any Canvas2D or SVG path builder. */
-export function emitPath(c, p, closed) {
+export function emitPath(c, p, closed, detail = 1) {
   const n = p.length;
   if (n < 2) return;
-  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  if (closed) {
-    const s = mid(p[n - 1], p[0]);
-    c.moveTo(s[0], s[1]);
-    for (let i = 0; i < n; i++) {
-      const q = mid(p[i], p[(i + 1) % n]);
-      c.quadraticCurveTo(p[i][0], p[i][1], q[0], q[1]);
-    }
-    c.closePath();
-  } else {
-    c.moveTo(p[0][0], p[0][1]);
-    for (let i = 1; i < n - 1; i++) {
-      const q = mid(p[i], p[i + 1]);
-      c.quadraticCurveTo(p[i][0], p[i][1], q[0], q[1]);
-    }
-    c.lineTo(p[n - 1][0], p[n - 1][1]);
+  const step = n >= 18 ? detail : 1;
+  const last = p[n-1], first = p[0];
+  if (closed) c.moveTo((last[0]+first[0])/2, (last[1]+first[1])/2);
+  else c.moveTo(first[0],first[1]);
+  for (let i = closed ? 0 : 1; i < n-1; i += step) {
+    const a = p[i], b = p[Math.min(i+step,n-1)];
+    c.quadraticCurveTo(a[0],a[1], (a[0]+b[0])/2, (a[1]+b[1])/2);
   }
+  if (closed) {
+    c.quadraticCurveTo(last[0],last[1], (last[0]+first[0])/2, (last[1]+first[1])/2);
+    c.closePath();
+  } else c.lineTo(last[0],last[1]);
 }
+
+const segment = [];
+const firstPoint = [0,0], lastPoint = [0,0];
 
 /** Computes a clipped subset [a, b] in [0, 1] along a polyline and draws via `B.stroke`. */
 export function strokeRange(B, P, a, b, col, w) {
@@ -27,13 +25,17 @@ export function strokeRange(B, P, a, b, col, w) {
   if (n < 1) return;
   const ia = a * n;
   const ib = b * n;
-  const lerp = t => {
+  const lerp = (t,out) => {
     const i = Math.min(n - 1, Math.floor(t));
     const f = t - i;
-    return [P[i][0] + (P[i + 1][0] - P[i][0]) * f, P[i][1] + (P[i + 1][1] - P[i][1]) * f];
+    out[0] = P[i][0] + (P[i+1][0]-P[i][0])*f;
+    out[1] = P[i][1] + (P[i+1][1]-P[i][1])*f;
+    return out;
   };
-  const pts = [lerp(ia)];
+  const pts = B.immediate ? segment : [];
+  pts.length = 0;
+  pts.push(lerp(ia,B.immediate ? firstPoint : []));
   for (let i = Math.floor(ia) + 1; i < ib; i++) pts.push(P[i]);
-  pts.push(lerp(ib));
+  pts.push(lerp(ib,B.immediate ? lastPoint : []));
   if (pts.length >= 2) B.stroke(pts, col, w);
 }

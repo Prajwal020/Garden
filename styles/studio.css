@@ -224,3 +224,11 @@ input[type=range] {
 html[data-kb] .editor { top: var(--tg-top); height: var(--tg-h); display: block; overflow: auto; }
 html[data-kb] .editor:not([open]) { display: none; }
 html[data-kb] .editor .sections { overflow: visible; }
+
+[data-tg="studio-toggle"]:focus-visible {
+  outline: revert;
+  outline-offset: revert;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

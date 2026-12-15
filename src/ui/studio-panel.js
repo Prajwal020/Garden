@@ -150,6 +150,7 @@ export function mountStudioPanel({ toggleEl, panelEl, theme, callbacks }) {
       for (const sc of speciesChips) sc.el.setAttribute('data-active', st.species.includes(sc.id) ? 'true' : 'false');
       for (const pc of particleChips) pc.el.setAttribute('data-active', st.particles === pc.id ? 'true' : 'false');
 
+      for (const chip of panelEl.querySelectorAll('[data-active]')) chip.setAttribute('aria-pressed',chip.dataset.active);
       colInputs.bg.value = pal.bg;
       colInputs.red.value = pal.C.red;
       colInputs.accent.value = pal.C.accent;

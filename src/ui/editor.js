@@ -185,8 +185,10 @@ export function mountEditor(engine) {
     initialState = engine.state;
     preview = null;
     if (!engine.timeline) {
-      preview = { ms: 0, playing: true, last: engine.now() };
+      const still = engine.motion.matches;
+      preview = { ms: still ? engine.state.design.duration * 1000 : 0, playing: !still, last: engine.now() };
       engine.timeline = preview;
+      engine.loop.invalidate();
     }
     updateTime();
     act('close').focus({ preventScroll: true });
@@ -195,6 +197,7 @@ export function mountEditor(engine) {
     if (initialState === engine.state && engine.timeline === preview && engine.state.creative.kind === 'garden') engine.timeline = null;
     panel.close();
     shell.els.app.classList.remove('editing');
+    engine.loop.invalidate();
     if (engine.timeline) engine.timeline.rendered = null;
     (compact.matches ? shell.els.studioToggle : launch).focus({ preventScroll: true });
   }

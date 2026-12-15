@@ -347,10 +347,13 @@ function drawSpecimen(c, now) {
 
 export function initLanding() {
   const clock = createClock();
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const cards = [...document.querySelectorAll('.card')].map(el => {
     const cv = el.querySelector('canvas');
+    cv.setAttribute('role','img');
+    cv.setAttribute('aria-label', el.querySelector('h2').textContent + ' botanical lettering');
     const state = { el, cv, g: cv.getContext('2d'), kind: cv.dataset.specimen, hover: 0, mx: 0, my: 0, w: 0, h: 0, dpr: 1 };
-    el.addEventListener('pointerenter', () => { state.over = true; });
+    el.addEventListener('pointerenter', () => { state.over = !motion.matches; });
     el.addEventListener('pointerleave', () => { state.over = false; });
     el.addEventListener('pointermove', e => {
       const r = cv.getBoundingClientRect();
@@ -362,11 +365,15 @@ export function initLanding() {
 
   const renderAll = t => {
     const ts = t != null ? t : clock.now();
-    for (const c of cards) drawSpecimen(c, ts);
+    for (const c of cards) {
+      if (c.visible === false && !clock.isPaused()) continue;
+      if (motion.matches) { c.hover = 0; c.over = false; }
+      drawSpecimen(c, motion.matches ? 0 : ts);
+    }
   };
 
   const resize = () => {
-    const d = window.devicePixelRatio || 1;
+    const d = Math.min(2, window.devicePixelRatio || 1);
     for (const c of cards) {
       const r = c.cv.getBoundingClientRect();
       if (!r.width) continue;
@@ -376,14 +383,10 @@ export function initLanding() {
       c.cv.width = Math.round(r.width * d);
       c.cv.height = Math.round(r.height * d);
     }
-    if (clock.isPaused()) renderAll(clock.now());
   };
 
-  resize();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize).catch(() => {});
-
   const onKeyDown = e => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || !/^[1-7]$/.test(e.key)) return;
     const match = document.querySelector(`.card[data-key="${e.key}"]`);
     if (match) match.click();
   };
@@ -392,13 +395,32 @@ export function initLanding() {
   window.__tgIndex = { cards, frame: renderAll, resize };
 
   const loop = createLoop({
-    clock,
+    clock, target: document.querySelector('.grid'), still: () => motion.matches,
     onFrame: () => renderAll(clock.now()),
     onResize: resize
   });
-  loop.start();
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const card = cards.find(c => c.cv === entry.target);
+      card.visible = entry.isIntersecting;
+    }
+    loop.invalidate();
+  });
+  for (const card of cards) observer.observe(card.cv);
+  motion.addEventListener('change',loop.invalidate);
+  let closed = false;
+  Promise.allSettled([...document.fonts].map(face =>
+    document.fonts.load(face.weight + ' 100px ' + face.family)
+  )).then(() => {
+    if (closed) return;
+    resize();
+    loop.start();
+  });
 
   return () => {
+    closed = true;
+    observer.disconnect();
+    motion.removeEventListener('change',loop.invalidate);
     loop.stop();
     window.removeEventListener('keydown', onKeyDown);
   };

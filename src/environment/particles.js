@@ -14,69 +14,89 @@ export class ParticleSystem {
   constructor(mode) {
     this.mode = mode; // 'none' | 'spores' | 'petals' | 'motes'
     this.items = [];
+    this.pool = [];
+    this.scale = 1;
   }
 
   setMode(mode) {
+    this.clear();
     this.mode = mode;
-    this.items = [];
   }
 
   clear() {
-    this.items = [];
+    while (this.items.length) this.pool.push(this.items.pop());
+  }
+
+  setScale(scale) {
+    this.scale = scale;
+    const count = Math.round((this.mode === 'spores' ? 90 : 85) * scale);
+    while (this.items.length > count) this.pool.push(this.items.shift());
+  }
+
+  take(limit) {
+    if (this.items.length >= Math.round(limit*this.scale)) return this.items.shift();
+    return this.pool.pop() || {};
+  }
+
+  retain(draw) {
+    let end = 0;
+    for (let i=0; i<this.items.length; i++) {
+      const item = this.items[i];
+      if (draw(item)) this.items[end++] = item;
+      else this.pool.push(item);
+    }
+    this.items.length = end;
   }
 
   emit({ x, y, count, S, now, rand, studioParticleMode = 'none' }) {
     if (this.mode === 'none') return;
     if (this.mode === 'spores') {
       for (let i = 0; i < count; i++) {
-        if (this.items.length >= 90) this.items.shift();
+        const item = this.take(90);
         const ang = -Math.PI / 2 + (rand() - 0.5) * 1.9;
         const spd = 0.018 + rand() * 0.045;
-        this.items.push({
-          x: x + (rand() - 0.5) * S * 0.45,
-          y: y + (rand() - 0.5) * S * 0.45,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 0.015,
-          r: Math.max(1.5, S * (0.012 + rand() * 0.016)),
-          t0: now,
-          life: 2400 + rand() * 2200,
-          ph: rand() * 6.28,
-          alt: rand() < 0.45
-        });
+        item.x = x + (rand() - 0.5) * S * 0.45;
+        item.y = y + (rand() - 0.5) * S * 0.45;
+        item.vx = Math.cos(ang) * spd;
+        item.vy = Math.sin(ang) * spd - 0.015;
+        item.r = Math.max(1.5, S * (0.012 + rand() * 0.016));
+        item.t0 = now;
+        item.life = 2400 + rand() * 2200;
+        item.ph = rand() * 6.28;
+        item.alt = rand() < 0.45;
+        this.items.push(item);
       }
     } else if (this.mode === 'petals') {
       for (let i = 0; i < count; i++) {
-        if (this.items.length >= 85) this.items.shift();
-        this.items.push({
-          x: x + (rand() - 0.5) * S * 0.45,
-          y: y + (rand() - 0.5) * S * 0.3,
-          vx: (rand() - 0.25) * 0.055,
-          vy: 0.028 + rand() * 0.04,
-          sz: Math.max(4, S * (0.036 + rand() * 0.028)),
-          rot: rand() * 6.28,
-          spin: (rand() - 0.5) * 0.003,
-          ph: rand() * 6.28,
-          alt: rand() < 0.45
-        });
+        const item = this.take(85);
+        item.x = x + (rand() - 0.5) * S * 0.45;
+        item.y = y + (rand() - 0.5) * S * 0.3;
+        item.vx = (rand() - 0.25) * 0.055;
+        item.vy = 0.028 + rand() * 0.04;
+        item.sz = Math.max(4, S * (0.036 + rand() * 0.028));
+        item.rot = rand() * 6.28;
+        item.spin = (rand() - 0.5) * 0.003;
+        item.ph = rand() * 6.28;
+        item.alt = rand() < 0.45;
+        this.items.push(item);
       }
     } else if (this.mode === 'motes') {
       if (studioParticleMode === 'none') return;
       const isPetal = studioParticleMode === 'petals';
       for (let i = 0; i < count; i++) {
-        if (this.items.length >= 85) this.items.shift();
-        this.items.push({
-          x: x + (rand() - 0.5) * S * 0.45,
-          y: y + (rand() - 0.5) * S * 0.35,
-          vx: (rand() - 0.35) * 0.045,
-          vy: isPetal ? 0.025 + rand() * 0.035 : -0.025 - rand() * 0.03,
-          sz: Math.max(3, S * (isPetal ? 0.035 : 0.015)),
-          rot: rand() * 6.28,
-          spin: (rand() - 0.5) * 0.003,
-          ph: rand() * 6.28,
-          t0: now,
-          life: isPetal ? 5000 : 2800,
-          alt: rand() < 0.45
-        });
+        const item = this.take(85);
+        item.x = x + (rand() - 0.5) * S * 0.45;
+        item.y = y + (rand() - 0.5) * S * 0.35;
+        item.vx = (rand() - 0.35) * 0.045;
+        item.vy = isPetal ? 0.025 + rand() * 0.035 : -0.025 - rand() * 0.03;
+        item.sz = Math.max(3, S * (isPetal ? 0.035 : 0.015));
+        item.rot = rand() * 6.28;
+        item.spin = (rand() - 0.5) * 0.003;
+        item.ph = rand() * 6.28;
+        item.t0 = now;
+        item.life = isPetal ? 5000 : 2800;
+        item.alt = rand() < 0.45;
+        this.items.push(item);
       }
     }
   }
@@ -85,7 +105,7 @@ export class ParticleSystem {
     if (!this.items.length || this.mode === 'none') return;
 
     if (this.mode === 'spores') {
-      this.items = this.items.filter(sp => {
+      this.retain(sp => {
         const age = now - sp.t0;
         if (age >= sp.life) return false;
         const u = age / sp.life;
@@ -111,7 +131,7 @@ export class ParticleSystem {
     } else if (this.mode === 'petals') {
       const H = height || 800;
       const W = width || 1200;
-      this.items = this.items.filter(pt => {
+      this.retain(pt => {
         const sway = Math.sin(now / 520 + pt.ph) * 0.032;
         pt.x += (pt.vx + sway) * dt;
         pt.y += pt.vy * dt;
@@ -125,7 +145,7 @@ export class ParticleSystem {
       const isPetal = studioParticleMode === 'petals';
       const H = height || 800;
       const W = width || 1200;
-      this.items = this.items.filter(m => {
+      this.retain(m => {
         const age = now - m.t0;
         if (!isPetal && age >= m.life) return false;
         m.x += (m.vx + Math.sin(now / 520 + m.ph) * 0.025) * dt;
@@ -150,7 +170,7 @@ export class ParticleSystem {
 export function drawPosterAmbience(mode, B, tt, poster, C) {
   if (mode === 'spores') {
     const phLoop = (tt / poster.T) * Math.PI * 2;
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < Math.round(14 * (B.particles ?? 1)); i++) {
       const sx = (0.1 + 0.8 * h(i * 19.3)) * 1080 + Math.sin(phLoop + i) * 18;
       const sy = (((h(i * 7.7) - tt / poster.T) % 1) + 1) % 1 * 900 + 90;
       const sr = 3.5 * (0.5 + 0.5 * Math.sin(phLoop * 2 + i));
@@ -160,7 +180,7 @@ export function drawPosterAmbience(mode, B, tt, poster, C) {
     if (poster.preset === 'breathe' || poster.preset === 'wind' || poster.preset === 'visit') {
       const u = tt / poster.T;
       const phL = u * Math.PI * 2;
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < Math.round(16 * (B.particles ?? 1)); i++) {
         const py = ((h(i * 11.1) + u) % 1) * 1160 - 40;
         const px = ((h(i * 5.7) + u * 0.35) % 1) * 1160 - 40 + Math.sin(phL + i * 1.4) * 32;
         drawPetalShape(B, px, py, Math.max(8, poster.S * 0.052), phL + i * 1.7, i % 2 ? C.accent : C.red);

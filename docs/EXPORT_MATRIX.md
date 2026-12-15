@@ -7,7 +7,7 @@ Open **Projects → Export & share** in any garden. In Studio, **Edit → Output
 | PNG | Canvas PNG encoding | Opaque image with the background layers |
 | Transparent PNG | Canvas PNG encoding | Artwork and lettering with all background layers removed |
 | JPEG | Canvas JPEG encoding | Opaque image with adjustable quality |
-| SVG | The selected Google Font can be fetched and embedded | Vector paths, text and a data-URI font. Some editors substitute fonts. Studio gradient, light and grain are rasterized into a background image. |
+| SVG | The bundled WOFF2 subset is available | Vector paths, text and a data-URI font. Some editors substitute fonts. Studio gradient, light and grain are rasterized into a background image. |
 | WebM | Native WebCodecs VP8 encoder accepts the dimensions, rate and bitrate | Silent fixed-step video |
 | MP4 | Native WebCodecs H.264 Baseline encoder accepts the dimensions, rate and bitrate | Silent fixed-step AVC video |
 | PNG frames (.zip) | Canvas PNG encoding | Numbered PNG files, one per frame, in a ZIP archive |

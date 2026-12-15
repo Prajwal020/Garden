@@ -25,9 +25,14 @@ function inlineModules(entry) {
     '<script type="module">import ' + JSON.stringify(entry) + ';</script>';
 }
 
+const licenses = Object.fromEntries(readdirSync('fonts').filter(f => f.endsWith('-OFL.txt')).map(f => [f,read('fonts/' + f)]));
 for (const file of readdirSync('.').filter(name => name.endsWith('.html'))) {
   const html = read(file)
-    .replace(/<link rel="stylesheet" href="\.\/(styles\/[^"]+)">/g, (_, css) => '<style>' + read(css) + '</style>')
+    .replace('</head>', '<script id="font-licenses" type="application/json">' + JSON.stringify(licenses) + '</script>\n</head>')
+    .replace('./favicon.svg', 'data:image/svg+xml;base64,' + readFileSync('favicon.svg').toString('base64'))
+    .replace(/<link rel="stylesheet" href="\.\/(styles\/[^"]+)">/g, (_, css) => '<style>' + read(css).replace(
+      /\.\.\/fonts\/([\w-]+\.woff2)/g, (_, name) => 'data:font/woff2;base64,' + readFileSync('fonts/' + name).toString('base64')
+    ) + '</style>')
     .replace(/<script type="module" src="\.\/(src\/[^"]+)"><\/script>/, (_, entry) => inlineModules(entry));
   writeFileSync('dist/' + file, html);
 }

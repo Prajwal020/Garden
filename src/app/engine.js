@@ -1,3 +1,5 @@
+import { Quality } from '../core/quality.js';
+import { createMotifs } from '../render/motifs.js';
 import { Planting } from '../environment/planting.js';
 import { connectLocalTabs } from '../ui/local-tabs.js';
 import { updateLetterLeans } from '../environment/wind.js';
@@ -38,6 +40,8 @@ export class GardenEngine {
     this.theme = theme;
     this.rootEl = rootEl;
     this.clock = createClock();
+    this.quality = new Quality();
+    this.motion = matchMedia('(prefers-reduced-motion: reduce)');
     const seed = new URLSearchParams(location.search).get('tgseed');
     this.history = new History(defaultConfig(theme, seed && /^-?\d+$/.test(seed) ? Number(seed) : undefined));
     this.ui = { studioOpen: !matchMedia('(max-width: 760px), (pointer: coarse)').matches, busy: false, status: '' };
@@ -61,6 +65,8 @@ export class GardenEngine {
           this.upd({ palette: i, customColors: null });
           this.inputCtrl.refocus();
         },
+        onInvite: () => this.invite(this.W/2, this.H*.35),
+        onPlant: () => this.plant({x:.25+this.ambRand()*.5,y:.25+this.ambRand()*.5,s:Math.floor(this.ambRand()*1e6)}),
         onSavePNG: () => {
           this.savePNG();
           if (this.inputCtrl) this.inputCtrl.refocus();
@@ -157,6 +163,7 @@ export class GardenEngine {
   setUI(patch) {
     Object.assign(this.ui, patch);
     this.updateUI();
+    this.loop?.invalidate();
   }
 
   upd(patch, gesture, event) {
@@ -173,6 +180,10 @@ export class GardenEngine {
 
   applyConfig(previous, event) {
     const c = this.state;
+    this.shell.label(c);
+    this.motifs = null;
+    this.loop?.track(c.mode === 'type' ? this.cv : this.pcv);
+    this.loop?.invalidate();
     if (c.mode !== previous.mode || creation(c) !== creation(previous)) this.timeline = null;
     if (c.season !== previous.season) {
       this.particles.setMode(c.season === 'spring' ? this.theme.particles : 'none');
@@ -201,20 +212,35 @@ export class GardenEngine {
   restore(config) {
     this.timeline = null;
     this.butterflies.reset();
+    this.stillVisitor = null;
     this.planting = new Planting(this.theme);
     this.particles.clear();
     this.upd(config, null, { restored: true, snap: true });
     this.initSeeds();
   }
 
-  loadFont() {
-    if (!document.fonts) return;
+  async loadFont() {
+    this.fontReady = false;
     const font = this.F;
-    document.fonts.load(`700 100px ${font}`).then(() => {
-      if (font !== this.F) return;
-      this.cache = {};
-      this.rebuild({ force: true });
-    }).catch(() => {});
+    await document.fonts.load(`700 100px ${font}`).catch(() => {});
+    if (font !== this.F || this.closed) return;
+    this.cache = {};
+    this.rebuild({ force:true });
+    this.fontReady = true;
+    this.loop?.invalidate();
+  }
+
+  setQuality(mode) {
+    this.quality.set(mode);
+    this.applyQuality();
+  }
+
+  applyQuality() {
+    this.particles.setScale(this.quality.settings.particles);
+    this.motifs = null;
+    this.resize();
+    this.loop.invalidate();
+    if (this.clock.isPaused()) this.frame();
   }
 
   updateUI() {
@@ -247,7 +273,7 @@ export class GardenEngine {
     if (this.timeline) this.timeline.rendered = null;
     this.W = r.width;
     this.H = r.height;
-    this.dpr = window.devicePixelRatio || 1;
+    this.dpr = Math.min(this.quality.settings.dpr,window.devicePixelRatio || 1);
     this.cv.width = Math.round(this.W * this.dpr);
     this.cv.height = Math.round(this.H * this.dpr);
     // The opening Studio sample grows from the same empty-canvas scale as live text.
@@ -297,6 +323,7 @@ export class GardenEngine {
     this.key = key;
     this.generationHash = generationHash(c);
     this.scene = scene;
+    this.motifs = null;
     if (poster) {
       this.P = scene;
       this.pt0 = this.now();
@@ -349,7 +376,7 @@ export class GardenEngine {
   }
 
   emit(letter, count, now, offset = 0.5, target = false) {
-    if (!count) return;
+    if (!count || this.motion.matches) return;
     this.particles.emit({
       x: target ? letter.tx : letter.x,
       y: (target ? letter.ty : letter.y) - (target ? this.St : this.Sd) * offset,
@@ -376,6 +403,12 @@ export class GardenEngine {
     };
   }
 
+  previewConfig() {
+    if (!this.motion.matches) return this.state;
+    return { ...this.state, boil:false, sway:0, particles:'none',
+      design:this.state.design && { ...this.state.design, butterflies:false } };
+  }
+
   paint(now, caret) {
     const g = this.g;
     const d = this.dpr;
@@ -383,7 +416,19 @@ export class GardenEngine {
     g.setTransform(d, 0, 0, d, 0, 0);
     background(g, this.W, this.H, pal, this.state);
 
-    const B = protectType(createCanvasBackend(g, this.F, this.state.design?.weight), this.state, pal.C);
+    const quality = this.quality.settings;
+    const B = protectType(createCanvasBackend(g, this.F, this.state.design?.weight, quality), this.state, pal.C);
+    if (this.motion.matches) {
+      drawArtwork(B,this.scene,this.previewConfig(),this.theme,pal,60000);
+      if (this.stillVisitor) {
+        this.butterflies.drawButterfly(B,this.stillVisitor.x,this.stillVisitor.y,Math.max(9,this.St*.09),0,.9,pal.C);
+      }
+      if (caret) this.planting.draw(B,g,now,this.W,this.H,this.St,pal.C,this.state.genVersion,true);
+      return;
+    }
+    if (quality.detail > 1 && this.state.genVersion === 1 && Math.abs(this.Sd-this.St) < .001) {
+      B.motifs = this.motifs ??= createMotifs(g,quality);
+    }
     const st = this.mainState();
     const pointerPos = this.mx != null ? [this.mx, this.my] : null;
     const dt = this._frameDt ?? 16;
@@ -430,23 +475,31 @@ export class GardenEngine {
     const pal = this.pal();
     g.setTransform(1, 0, 0, 1, 0, 0);
     background(g, 1080, 1080, pal, this.state);
-    drawArtwork(createCanvasBackend(g, this.F, this.state.design?.weight), this.P, this.state, this.theme, pal, t);
+    drawArtwork(createCanvasBackend(g, this.F, this.state.design?.weight,this.quality.settings), this.P,
+      this.previewConfig(), this.theme, pal, this.motion.matches ? 3200 : t);
   }
 
   replay() {
     if (!isLetter(this.state)) return;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = this.motion.matches;
     this.seek(reduced ? this.state.design.duration * 1000 : 0, !reduced);
     if (reduced) this.cv.animate([{ opacity: .6 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' });
   }
 
   seek(ms, playing = false) {
+    if (playing && this.motion.matches) {
+      ms = this.state.design.duration * 1000;
+      playing = false;
+    }
     this.timeline = { ms, playing, last: this.now() };
     this.frame();
   }
 
   frame() {
+    if (!this.fontReady) return;
     const now = this.now();
+    if (!this.clock.isPaused() && !this.motion.matches && !this.ui.busy && !this.timeline &&
+        this.quality.sample(now-this.lt || 0)) this.applyQuality();
     const dt = Math.min(64, now - (this.lt != null ? this.lt : now));
     this.lt = now;
     this._frameDt = dt;
@@ -475,7 +528,7 @@ export class GardenEngine {
       this.g.save();
       if (pageSize(this.state)) beginPage(this);
       background(this.g, this.scene.width, this.scene.height, this.pal(), this.state);
-      drawArtwork(createCanvasBackend(this.g, this.F, d.weight), this.scene, this.state, this.theme, this.pal(), line.ms);
+      drawArtwork(createCanvasBackend(this.g, this.F, d.weight, this.quality.settings), this.scene, this.previewConfig(), this.theme, this.pal(), line.ms);
       if (creation(this.state) === 'art' && !this.presenting && !this.rootEl.classList.contains('focused')) {
         drawGuide(this.g, this.scene, this.state.creative.guide);
       }
@@ -485,7 +538,7 @@ export class GardenEngine {
       this.editor?.updateTime();
       return;
     }
-    const k = 1 - Math.exp(-dt / 80);
+    const k = this.motion.matches ? 1 : 1 - Math.exp(-dt / 80);
     this.Sd += (this.St - this.Sd) * k;
     this.cx += (this.ctx_ - this.cx) * k;
     this.cy += (this.cty - this.cy) * k;
@@ -495,7 +548,9 @@ export class GardenEngine {
         l.y += (l.ty - l.y) * k;
       }
     }
-    this.letters = this.letters.filter(l => !(l.dead && now - l.dead > 300));
+    if (this.letters.length > this.scene.letters.length) {
+      this.letters = this.letters.filter(l => !l.dead || now - l.dead <= 300);
+    }
     this.paint(now, true);
   }
 
@@ -528,7 +583,7 @@ export class GardenEngine {
 
   savePNG() {
     if (creation(this.state) !== 'garden') return this.output.quick('png');
-    exportPNG(this.cv, () => this.timeline ? this.frame() : this.paint(this.now(), false), this.theme.pngName);
+    exportPNG(this.cv, () => this.timeline ? this.frame() : this.paint(this.now(), false), this.theme.pngName, this.projects.notify);
   }
 
   saveSVG() {
@@ -548,6 +603,28 @@ export class GardenEngine {
     );
   }
 
+  plant(point) {
+    this.addBloom(point);
+    this.tabs?.plant(point);
+  }
+
+  invite(x,y) {
+    this.timeline = null;
+    if (this.motion.matches) {
+      this.stillVisitor = {x,y};
+      this.loop.invalidate();
+      return;
+    }
+    const now = this.now();
+    this.butterflies.spawn(x,y,{
+      width:this.W, height:this.H, S:this.Sd, now, perch:this.perch, rand:this.ambRand
+    });
+    const count = this.theme.emission?.onTap;
+    if (count) this.particles.emit({
+      x,y,count, S:this.Sd || 120, now, rand:this.ambRand, studioParticleMode:this.state.particles
+    });
+  }
+
   mount() {
     this.letters = [];
     this.cache = {};
@@ -561,7 +638,10 @@ export class GardenEngine {
     this.mx = null;
     this.perch = [];
     this.planting = new Planting(this.theme);
-    this.addBloom = point => this.planting.add(point, this.now(), this.state.species);
+    this.addBloom = point => {
+      this.planting.add(point, this.now(), this.state.species);
+      this.loop?.invalidate();
+    };
     this.tabs = connectLocalTabs(this.rootEl, this.theme.channel, this.addBloom);
     this.butterflies.reset();
     this.particles.clear();
@@ -577,7 +657,7 @@ export class GardenEngine {
       onClear: () => this.upd({ liveText: '' }),
       onSavePNG: () => this.savePNG(),
       onSaveSVG: () => this.saveSVG(),
-      onResize: () => this.resize(),
+      onResize: () => this.loop?.resize(),
       onPointerActivity: t => {
         this.lastKey = t;
       }
@@ -585,6 +665,7 @@ export class GardenEngine {
 
     const emit = this.theme.emission;
     this._onMove = e => {
+      if (this.motion.matches) return;
       if (emit?.onSwipe && this.mx != null && this.state.mode === 'type') {
         const spd = Math.hypot(e.clientX - this.mx, e.clientY - this.my);
         if (spd > 32 && this.ambRand() < 0.45 && this.perch.length) {
@@ -616,31 +697,9 @@ export class GardenEngine {
       if (onCanvas) {
         if (creation(this.state) === 'art') return;
         if (isLetter(this.state)) { this.replay(); return; }
-        this.timeline = null;
-        this.butterflies.spawn(ev.clientX, ev.clientY, {
-          width: this.W,
-          height: this.H,
-          S: this.Sd,
-          now: this.now(),
-          perch: this.perch,
-          rand: this.ambRand
-        });
-        if (emit && emit.onTap) {
-          this.particles.emit({
-            x: ev.clientX,
-            y: ev.clientY,
-            count: emit.onTap,
-            S: this.Sd || 120,
-            now: this.now(),
-            rand: this.ambRand,
-            studioParticleMode: this.state.particles
-          });
-        }
+        this.invite(ev.clientX,ev.clientY);
         const point = this.planting.tap(ev.clientX, ev.clientY, this.now(), this.W, this.H, this.ambRand);
-        if (point) {
-          this.addBloom(point);
-          this.tabs?.plant(point);
-        }
+        if (point) this.plant(point);
       }
     };
     this._onAppClick = ev => {
@@ -660,15 +719,23 @@ export class GardenEngine {
 
     this.projects = mountProjects(this);
     if (this.theme.isStudio) this.editor = mountEditor(this);
-    this.loadFont();
     this.updateUI();
 
     this.loop = createLoop({
-      clock: this.clock,
+      clock: this.clock, target: this.cv, still: () => this.motion.matches,
       onFrame: () => this.frame(),
       onResize: () => this.resize()
     });
-    this.loop.start();
+    this.motionChanged = () => {
+      this.particles.clear();
+      this.butterflies.reset();
+      this.stillVisitor = null;
+      if (isLetter(this.state)) this.replay();
+      else if (this.timeline) this.seek(this.state.design.duration * 1000);
+      this.loop.invalidate();
+    };
+    this.motion.addEventListener('change',this.motionChanged);
+    this.loadFont().then(() => { if (!this.closed) this.loop.start(); });
     this.output = mountOutput(this);
 
     if (!this.inputCtrl.isTouch && this.inp) {
@@ -679,6 +746,8 @@ export class GardenEngine {
   }
 
   unmount() {
+    this.closed = true;
+    this.motion.removeEventListener('change',this.motionChanged);
     this.output.destroy();
     this.editor?.destroy();
     this.projects.destroy();

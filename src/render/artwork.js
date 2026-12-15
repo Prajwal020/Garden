@@ -9,11 +9,33 @@ import { drawRipples } from '../environment/ripples.js';
 import { drawPetalShape, drawPosterAmbience } from '../environment/particles.js';
 import { ButterflySystem } from '../environment/organisms.js';
 
+// Cache expensive grain and light layers per destination, including export canvases.
+const backgrounds = new WeakMap();
+
 export function background(g, w, h, pal, config) {
+  const d = config.design;
+  if (d && (d.gradient || d.light || d.texture)) {
+    let layer = backgrounds.get(g);
+    if (!layer || layer.config !== config || layer.w !== w || layer.h !== h) {
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      drawBackground(canvas.getContext('2d'), w,h,pal,config);
+      layer = { canvas, config, w, h };
+      backgrounds.set(g,layer);
+    }
+    g.drawImage(layer.canvas,0,0,w,h);
+  } else {
+    g.fillStyle = pal.bg;
+    g.fillRect(0,0,w,h);
+  }
+}
+
+function drawBackground(g, w, h, pal, config) {
   const d = config.design;
   g.fillStyle = pal.bg;
   g.fillRect(0, 0, w, h);
-  if (!d) return;
+  if (!d || !(d.gradient || d.light || d.texture)) return;
   g.save();
   if (d.gradient) {
     const grad = g.createLinearGradient(0, 0, 0, h);
@@ -57,7 +79,7 @@ export function drawVisitors(B, t, scene, config, theme, C) {
   const rand = createRng(config.seed, 'studio-air');
   if (config.particles !== 'none') {
     const falling = config.particles === 'petals';
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < Math.round(28 * (B.particles ?? 1)); i++) {
       const u = (rand() + phase) % 1;
       const y = (falling ? u : 1 - u) * h;
       const x = (rand() + Math.sin(u * 6.28 + i) * 0.035) * w;
