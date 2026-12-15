@@ -41,6 +41,7 @@ export async function installFontRoutes(page) {
     await route.fulfill({
       status: 200,
       contentType: 'text/css; charset=utf-8',
+      headers: { 'access-control-allow-origin': '*' },
       body: css
     });
   });
@@ -55,6 +56,7 @@ export async function installFontRoutes(page) {
     await route.fulfill({
       status: 200,
       contentType: 'font/woff2',
+      headers: { 'access-control-allow-origin': '*' },
       body: buf
     });
   });

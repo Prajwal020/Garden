@@ -2,7 +2,7 @@
  * Renders and binds the shared top-right mode toggle, bottom typing bar, palette swatches,
  * and 1080x1080 Poster workspace panel across all interactive canvas editions.
  */
-export function mountShell({ root, theme, vmime, callbacks }) {
+export function mountShell({ root, theme, callbacks }) {
   const { fineStart, cutAction, backspaceAction, enterAction, regrowLabel, inputAriaLabel } = theme.ui;
   const posterMarkup = `
     <canvas data-tg="cv"></canvas>
@@ -62,7 +62,7 @@ export function mountShell({ root, theme, vmime, callbacks }) {
           <div data-tg="p-pals"></div>
         </div>
         <div data-tg="p-export">
-          <div data-tg="p-lbl">Export · 1080 × 1080 loop</div>
+          <div data-tg="p-lbl">Export</div>
           <button data-tg="p-video"></button>
           <button data-tg="p-frames">PNG frames (.zip)</button>
           <div data-tg="p-status"></div>
@@ -198,7 +198,7 @@ export function mountShell({ root, theme, vmime, callbacks }) {
     return { i, el: b };
   });
 
-  els.pVideo.addEventListener('click', callbacks.onExportVideo);
+  els.pVideo.addEventListener('click', callbacks.onExport);
   els.pFrames.addEventListener('click', callbacks.onExportFrames);
 
   let cachedTint = null;
@@ -276,7 +276,7 @@ export function mountShell({ root, theme, vmime, callbacks }) {
         sw.el.style.setProperty('--sw-scale', on(active, '1.1', '1'));
       }
 
-      els.pInfo.textContent = `1:1 · ${preset.T / 1000}s loop · 30 fps`;
+      els.pInfo.textContent = `1:1 · ${preset.T / 1000}s loop`;
       for (const pb of presetBtns) {
         const active = state.preset === pb.id;
         pb.el.style.background = on(active, '#161616', 'transparent');
@@ -288,11 +288,7 @@ export function mountShell({ root, theme, vmime, callbacks }) {
 
       els.pVideo.disabled = state.busy;
       els.pFrames.disabled = state.busy;
-      els.pVideo.textContent = vmime
-        ? state.busy
-          ? 'Exporting…'
-          : `Export ${vmime.includes('mp4') ? 'MP4' : 'WebM'} loop`
-        : 'Video export unavailable';
+      els.pVideo.textContent = 'Export & share';
       els.pStatus.textContent = state.status;
     }
   };

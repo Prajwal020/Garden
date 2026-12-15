@@ -35,6 +35,7 @@ export function mountProjects(engine) {
     <div class="project-tools">
       <button data-action="export">Export JSON</button>
       <button data-action="import">Import JSON</button>
+      <button data-action="output">Export &amp; share</button>
       <input type="file" accept=".json,application/json" aria-label="Import project file" hidden>
     </div>
     <p role="status"></p>
@@ -242,6 +243,7 @@ export function mountProjects(engine) {
     downloadBlob(new Blob([json], { type: 'application/json' }), engine.theme.id + '.garden.json');
     notify('Project JSON exported.');
   };
+  action('output').onclick = () => engine.output.open();
   action('import').onclick = () => file.click();
   file.onchange = () => {
     const selected = file.files[0];
@@ -262,6 +264,7 @@ export function mountProjects(engine) {
   };
 
   const shortcut = e => {
+    if (engine.presenting || document.querySelector('.output[open]')) return;
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.isComposing || engine.ui.busy) return;
     if (dialog.open && e.target.closest?.('input')) return;
     const key = e.key.toLowerCase();

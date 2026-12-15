@@ -16,8 +16,7 @@ import { ButterflySystem, isLightHex } from '../environment/organisms.js';
 import { ParticleSystem } from '../environment/particles.js';
 import { drawRipples } from '../environment/ripples.js';
 import { exportPNG } from '../export/png.js';
-import { exportSVG } from '../export/svg.js';
-import { detectVideoMime, exportPosterVideo, exportPosterFrames } from '../export/video.js';
+import { mountOutput } from '../ui/output.js';
 import { attachInputController } from '../ui/mobile-input.js';
 import { mountProjects } from '../ui/projects.js';
 import { mountShell } from '../ui/shell.js';
@@ -39,14 +38,12 @@ export class GardenEngine {
     this.history = new History(defaultConfig(theme, seed && /^-?\d+$/.test(seed) ? Number(seed) : undefined));
     this.ui = { studioOpen: !matchMedia('(max-width: 760px), (pointer: coarse)').matches, busy: false, status: '' };
 
-    this.vmime = detectVideoMime();
     this.particles = new ParticleSystem(theme.particles || 'none');
     this.butterflies = new ButterflySystem(theme);
 
     this.shell = mountShell({
       root: this.rootEl,
       theme,
-      vmime: this.vmime,
       callbacks: {
         onModeSelect: id => {
           if (id === 'poster' && this.state.mode !== 'poster') {
@@ -77,8 +74,8 @@ export class GardenEngine {
         },
         onRegrowSeed: () => this.upd({ seed: Math.floor(this.seedRand() * 1e6) }),
         onPresetSelect: id => this.upd({ preset: id }),
-        onExportVideo: () => this.exportVideo(),
-        onExportFrames: () => this.exportFrames()
+        onExport: () => this.output.open(),
+        onExportFrames: () => this.output.open('zip')
       }
     });
 
@@ -159,7 +156,7 @@ export class GardenEngine {
   }
 
   upd(patch, gesture, event) {
-    if (this.ui.busy) return;
+    if (this.ui.busy || this.presenting) return;
     const previous = this.state;
     const next = validateConfig({ ...previous, ...patch }, this.theme);
     if (this.history.commit(next, gesture)) this.applyConfig(previous, event);
@@ -167,7 +164,7 @@ export class GardenEngine {
 
   undo(redo = false) {
     const previous = this.state;
-    if (!this.ui.busy && this.history.move(redo)) this.applyConfig(previous);
+    if (!this.ui.busy && !this.presenting && this.history.move(redo)) this.applyConfig(previous);
   }
 
   applyConfig(previous, event) {
@@ -493,19 +490,7 @@ export class GardenEngine {
   }
 
   saveSVG() {
-    const font = this.currentFont();
-    const svgFamily = this.theme.isStudio ? font.css : font.svgFamily;
-    exportSVG({
-      width: this.W,
-      height: this.H,
-      bg: this.pal().bg,
-      svgFontFamily: svgFamily,
-      gfontQuery: font.gfont,
-      scene: this.mainState(),
-      now: this.now(),
-      drawUnderlay: this.theme.ripples ? (bk, t, sc) => drawRipples(bk, t, sc) : null,
-      filename: this.theme.svgName
-    });
+    this.output.quick('svg');
   }
 
   fname() {
@@ -519,30 +504,6 @@ export class GardenEngine {
       '-' +
       this.state.preset
     );
-  }
-
-  exportVideo() {
-    if (!this.P || this.ui.busy) {
-      if (!this.vmime && !this.ui.busy) this.setUI({ status: 'Video export isn’t supported in this browser — use PNG frames.' });
-      return;
-    }
-    exportPosterVideo({
-      vmime: this.vmime,
-      poster: this.P,
-      filenameBase: this.fname(),
-      drawFrame: (g, t) => this.posterDraw(g, t),
-      setState: patch => this.setUI(patch)
-    });
-  }
-
-  exportFrames() {
-    if (!this.P || this.ui.busy) return;
-    exportPosterFrames({
-      poster: this.P,
-      filenameBase: this.fname(),
-      drawFrame: (g, t) => this.posterDraw(g, t),
-      setState: patch => this.setUI(patch)
-    });
   }
 
   mount() {
@@ -566,7 +527,7 @@ export class GardenEngine {
     this.resize();
     this.inputCtrl = attachInputController({
       inputEl: this.inp,
-      isTypeMode: () => this.state.mode === 'type' && !document.querySelector('dialog:modal'),
+      isTypeMode: () => !this.presenting && this.state.mode === 'type' && !document.querySelector('dialog:modal'),
       isBlockedTarget: this.theme.isStudio ? t => Boolean(t && t.closest && t.closest('[data-tg="studio"], .editor, .edit-launch')) : null,
       now: () => this.now(),
       onAddChar: (ch, t) => this.add(ch, t),
@@ -664,6 +625,7 @@ export class GardenEngine {
       onResize: () => this.resize()
     });
     this.loop.start();
+    this.output = mountOutput(this);
 
     if (!this.inputCtrl.isTouch && this.inp) {
       setTimeout(() => {
@@ -673,6 +635,7 @@ export class GardenEngine {
   }
 
   unmount() {
+    this.output.destroy();
     this.editor?.destroy();
     this.projects.destroy();
     this.tabs?.close();

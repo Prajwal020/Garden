@@ -34,6 +34,12 @@ Drag the timeline to pause on a frame. Play continues from that position. Restar
 
 [Desktop](docs/previews/phase-3/editor-1280.png) · [Phone](docs/previews/phase-3/editor-390.png) · [Landscape](docs/previews/phase-3/editor-844.png)
 
+## Export and share
+
+Open **Projects → Export & share**, or use **Output → Export** in the Studio editor. Choose a [file format and size](docs/EXPORT_MATRIX.md) or copy a link. **Read-only presentation** opens just the artwork. Links contain your words and settings, so share them only with intended recipients. Long links download a project file instead.
+
+[Desktop export preview](docs/previews/phase-4/export-1280.png) · [Phone export preview](docs/previews/phase-4/export-390.png)
+
 ## Projects and history
 
 Open **Projects** beside Type and Poster (the folder icon on narrow screens). Enter a name and choose **Save project** to keep a snapshot. Further edits autosave to a separate draft after a short pause. To resume, open **Recent projects** in the same edition and choose **Open**. You can also rename, duplicate or delete a project there.

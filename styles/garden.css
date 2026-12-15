@@ -7,6 +7,39 @@ html, body {
   overscroll-behavior: none;
 }
 a { color: inherit; }
+.presenting > :not([data-tg="cv"], [data-tg="poster"]), .presenting [data-tg="panel"], .presenting [data-tg="poster"]::before { display: none !important; }
+.presenting [data-tg="poster"] { grid-template-columns: 1fr; justify-content: center; }
+.presenting [data-tg="stage"] { padding: 0 !important; }
+.presenting [data-tg="pcanvas"] { width: min(100dvh,100vw) !important; max-width: 100%; border: 0; }
+dialog.output { touch-action: pan-y; max-height: calc(var(--tg-h,100dvh) - 28px); }
+.output fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.output :is(select,input:not([type=checkbox])) {
+  display: block; width: 100%; margin: 4px 0 12px; min-height: 44px; border-radius: 10px;
+  border: 1px solid #404843; font: inherit; background: #0b100e; padding: 8px; color: inherit;
+}
+.output label { min-width: 0; color: #d2dad2; }
+.output .output-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.output [hidden] { display: none !important; }
+.output button { min-height: 44px; }
+.output .primary, .output progress { width: 100%; accent-color: #baddbe; }
+.output .sharing { border-top: 1px solid #404843; padding-top: 12px; }
+.output .sharing label { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.output .sharing input[type=checkbox] { flex: none; width: 20px; height: 20px; accent-color: #baddbe; }
+.output .sharing button { flex: 1; }
+.output form { margin-bottom: 10px; }
+.output [role=status]:empty { display: none; }
+.output [role=status] { overflow-wrap: anywhere; }
+.output [data-out=close] { border: 0; font-size: 22px; }
+@media (pointer: coarse) {
+  dialog.output {
+    margin: auto auto 0;
+    inset: auto 0 calc(100dvh - var(--tg-h,100dvh) - var(--tg-top,0px));
+    max-height: var(--tg-h,100dvh);
+    border-radius: 18px 18px 0 0;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .output :is(select,input:not([type=checkbox])) { font-size: 16px; }
+}
 a.tg-classic-link { color: #fff; }
 a.tg-classic-link:hover { color: #FFB4A8; }
 input[type=range] { accent-color: var(--tg-range-accent, #FFFFFF); }

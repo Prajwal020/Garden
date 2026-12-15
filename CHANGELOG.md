@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 4 — Export and sharing
+
+- Added the [export dialog](docs/previews/phase-4/) with custom sizes, presets, quality, animation timing, progress and cancellation in every edition. The [export matrix](docs/EXPORT_MATRIX.md) lists the supported formats and constraints.
+- Replaced wall-clock recording with fixed-step rendering, native VP8 and H.264 encoding where available, and local WebM and MP4 writers. Kept ZIP frame export. Added transparent PNG and JPEG. SVG now embeds the selected font.
+- Added validated, compressed fragment links, read-only presentation, file fallback and per-edition [social previews](docs/previews/social/).
+- Dropped the optional GIF encoder to keep the runtime dependency-free and avoid another in-memory colour quantizer. The frame archive can be converted externally.
+
 ## Phase 3 — Garden Studio
 
 - Added a full editor with six collapsible sections, control resets, editable seeds, history and a focus view. The desktop quick controls are still available.

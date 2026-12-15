@@ -1,9 +1,9 @@
 import { emitPath } from './path.js';
 
 /** Creates an SVG string backend sharing the identical `renderScene` draw protocol. */
-export function createSvgBackend(width, height, bg, svgFontFamily, gfontQuery) {
+export function createSvgBackend(width, height, bg, svgFontFamily, options = {}) {
   const parts = [];
-  const round = v => Math.round(v * 100) / 100;
+  const round = v => Math.round(v * 1000) / 1000;
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const pb = () => ({
     d: '',
@@ -28,8 +28,9 @@ export function createSvgBackend(width, height, bg, svgFontFamily, gfontQuery) {
       parts.push(`<rect x="${round(x)}" y="${round(y)}" width="${round(w)}" height="${round(h)}" fill="${col}"/>`);
     },
     text(ch, x, y, S, col) {
+      const bold = options.weight > 700 ? ` stroke="${col}" stroke-width="${round(S*(options.weight-700)/5500)}" stroke-linejoin="round"` : '';
       parts.push(
-        `<text x="${round(x)}" y="${round(y)}" text-anchor="middle" font-family="${esc(svgFontFamily)}" font-weight="700" font-size="${round(S)}" fill="${col}">${esc(ch)}</text>`
+        `<text x="${round(x)}" y="${round(y)}" text-anchor="middle" font-family="${esc(svgFontFamily)}" font-weight="700" font-size="${round(S)}" fill="${col}"${bold}>${esc(ch)}</text>`
       );
     }
   };
@@ -37,10 +38,11 @@ export function createSvgBackend(width, height, bg, svgFontFamily, gfontQuery) {
   return {
     backend,
     serialize() {
-      const defs = gfontQuery
-        ? `<defs><style><![CDATA[@import url('https://fonts.googleapis.com/css2?family=${gfontQuery}&display=swap');]]></style></defs>`
-        : '';
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="${round(width)}" height="${round(height)}" viewBox="0 0 ${round(width)} ${round(height)}">${defs}<rect width="100%" height="100%" fill="${bg}"/>${parts.join('')}</svg>`;
+      const defs = options.css ? '<defs><style><![CDATA[' + options.css + ']]></style></defs>' : '';
+      const backdrop = options.background
+        ? `<image width="${width}" height="${height}" href="${options.background}"/>`
+        : `<rect width="100%" height="100%" fill="${bg}"/>`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${defs}${backdrop}<g transform="${options.transform || 'scale(1)'}">${parts.join('')}</g></svg>`;
     }
   };
 }

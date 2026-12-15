@@ -14,7 +14,7 @@ The root HTML files are the public URLs. Each loads an entry in `src/entries/` a
 
 `state/config.js` validates and freezes each config. The engine reads its current config from `state/history.js`, which keeps up to 100 previous snapshots in memory. Consecutive inputs during a slider drag share a gesture token. The Studio drawer, export status and browser objects stay outside the config.
 
-Schema version 2 uses `liveText` for Type and `text` for Poster. The schema 1 compatibility format has the same fields except that it uses `text` for both modes and can omit `genVersion`. No project files shipped before Phase 2. Both IndexedDB reads and file imports use the migration and validation path. The importer rejects unknown versions, other editions and unexpected fields. Project files are limited to 64 KiB, and each text field to 2,048 UTF-16 units. Poster retains its existing 40-unit render limit.
+Schema versions 2 and 3 use `liveText` for Type and `text` for Poster. The schema 1 compatibility format has the same fields except that it uses `text` for both modes and can omit `genVersion`. No project files shipped before Phase 2. Both IndexedDB reads and file imports use the migration and validation path. The importer rejects unknown versions, other editions and unexpected fields. Project files are limited to 64 KiB, and each text field to 2,048 UTF-16 units. Poster retains its existing 40-unit render limit.
 
 The generation key includes edition, generator version, seed, mode, active text, font, species, density and the active Poster preset. Palette, sway, boil and particle controls affect drawing without rebuilding geometry. Viewport changes in Type and new font metrics invalidate the fitted scene. The scene hash rounds numeric values to four decimal places and excludes the seed itself. Compare hashes with the same font metrics and dimensions. Use visual comparison across engines.
 
@@ -32,13 +32,15 @@ Schema 3 adds Studio settings defined in `state/design.js`. Earlier projects rec
 
 `generatePosterScene(config, seed, { measureWidth, theme, opts })` builds a fitted 1080-square scene with timing data. `renderPosterFrame` applies the chosen motion to frame-local copies of letter state. Switching time leaves generated geometry intact.
 
-PNG repaints the live canvas without the caret. SVG uses the vector backend and references the web font. Poster video uses MediaRecorder with real-time pacing. The frame archive uses the same Poster renderer and a local ZIP writer. These paths live in `src/export/`.
+The quick PNG action repaints the live canvas without the caret. The export dialog freezes the validated config, regenerates geometry for the output size and paints absolute-time frames to a separate canvas or SVG backend. SVG embeds the web font. The frame archive, WebM and MP4 share the same frame clock. WebCodecs supplies compressed video samples to the local container writers in `src/export/`. See the [export matrix](EXPORT_MATRIX.md) for support, limits and verification.
+
+`share/codec.js` validates a fragment before restoring a project. Encoded data is never part of a query or path. Presentation mode also disables the root and keyboard editing. Static Open Graph images are generated from fixed samples with `node scripts/capture-social.mjs`.
 
 ## Running and testing
 
 - Serve the repository root over HTTP, for example with `npx serve .`. Deploy the root HTML, `styles/` and `src/` together. Paths are relative to support a project subdirectory.
 - Run `node scripts/build.mjs` for direct opening from disk. The script embeds local styles and maps relative static imports to inline module data URLs. Use a browser with import map support. External fonts still require connectivity. Rebuild after editing source.
-- Run `npm ci` and `npm run test:e2e` with Chrome or Playwright Chromium available. The golden suite uses local font fixtures and a virtual clock. The architecture suite also builds and opens the standalone pages.
+- Run `npm ci` and `npm run test:e2e` with Chrome or Playwright Chromium available. Install `ffprobe` on PATH for native video verification. The golden suite uses local font fixtures and a virtual clock. The architecture suite also builds and opens the standalone pages.
 - Run `npx playwright install firefox webkit` once, then `npm run test:compat` for Firefox and WebKit. Both run the functional tests and compare seeded replays within each engine. The original pixel baselines apply to Chrome only.
 - Run `npm run test:unit` to check RNG streams, geometry hashes, migrations, import fuzzing and history.
 - Use `?tgseed=7` to repeat the same generated artwork. The timing of the live reveal still follows typing. `?tglocal` enables same-origin tab interaction for that edition. No presence server is involved.

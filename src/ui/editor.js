@@ -223,15 +223,7 @@ export function mountEditor(engine) {
   panel.oncancel = e => { e.preventDefault(); close(); };
   launch.onclick = open;
   act('close').onclick = close;
-  const output = document.createElement('dialog');
-  output.className = 'projects';
-  output.innerHTML = '<h2>Export</h2><form method="dialog" class="project-tools"><button value="png">PNG</button><button value="svg">SVG</button><button value="cancel">Cancel</button></form>';
-  document.body.append(output);
-  output.onclose = () => {
-    if (output.returnValue === 'png') engine.savePNG();
-    if (output.returnValue === 'svg') engine.saveSVG();
-  };
-  act('export').onclick = () => { output.returnValue = ''; output.showModal(); };
+  act('export').onclick = () => engine.output.open();
   return {
     compact, open, sync, updateTime, get visible() { return panel.open; },
     destroy() {
@@ -240,7 +232,6 @@ export function mountEditor(engine) {
       launch.remove();
       panel.remove();
       exit.remove();
-      output.remove();
     }
   };
 }
