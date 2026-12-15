@@ -26,6 +26,14 @@ See [Architecture](docs/ARCHITECTURE.md) and [Adding a species](docs/ADDING_A_SP
 - **Click** anywhere on the canvas to invite a butterfly; **double-click** to plant a bloom
 - Switch to **Poster** in the top-right to edit words, pick a `1080 × 1080` motion preset, and export video or PNG frame loops
 
+## Studio editor
+
+Use **Edit** beside Studio on desktop or tap **Studio** on a phone. Expand Text, Plants, Environment, Motion, Colour or Output. Type line breaks in the text box. The canvas still uses Enter to clear. Each ↺ restores a setting. Weight thickens the original bold letterforms. Auto-fit limits size to the available space. Use multiple lines to see line height.
+
+Drag the timeline to pause on a frame. Play continues from that position. Restart begins a new pass. Under Output you can edit or copy a seed, hide the controls with Focus mode, or export. Escape closes the editor or leaves Focus mode.
+
+[Desktop](docs/previews/phase-3/editor-1280.png) · [Phone](docs/previews/phase-3/editor-390.png) · [Landscape](docs/previews/phase-3/editor-844.png)
+
 ## Projects and history
 
 Open **Projects** beside Type and Poster (the folder icon on narrow screens). Enter a name and choose **Save project** to keep a snapshot. Further edits autosave to a separate draft after a short pause. To resume, open **Recent projects** in the same edition and choose **Open**. You can also rename, duplicate or delete a project there.

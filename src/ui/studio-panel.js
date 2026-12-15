@@ -140,6 +140,7 @@ export function mountStudioPanel({ toggleEl, panelEl, theme, callbacks }) {
         panelEl.querySelector(`[data-val="${key}"]`).textContent = st[key].toFixed(1) + '×';
       }
       const isType = st.mode === 'type';
+      toggleEl.setAttribute('aria-expanded', String(isType && st.studioOpen));
       toggleEl.style.display = isType ? 'inline-block' : 'none';
       toggleEl.textContent = st.studioOpen ? 'Studio ▴' : 'Studio ▾';
       panelEl.hidden = !isType || !st.studioOpen;

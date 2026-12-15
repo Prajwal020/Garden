@@ -87,11 +87,26 @@ test('schema 1 migrates without mutation and unknown versions never downgrade', 
   const next = migrateConfig(old, studio);
   assert.equal(next.liveText, old.text);
   assert.equal(next.genVersion, 1);
-  assert.equal(next.schemaVersion, 2);
+  assert.equal(next.schemaVersion, 3);
   assert.deepEqual(old, copy);
   assert.deepEqual(migrateConfig(next, studio), next);
   assert.throws(() => migrateConfig({ ...old, genVersion: 2 }, studio), /generator version/);
   assert.throws(() => migrateConfig({ ...next, schemaVersion: 99 }, studio), /project version/);
+});
+
+test('schema 2 snapshots keep their v1 artwork and validate all new Studio settings', () => {
+  const { design, ...saved } = config;
+  const restored = migrateConfig({ ...saved, schemaVersion: 2 }, studio);
+  assert.deepEqual(restored, config);
+  for (const k of Object.keys(design)) {
+    assert.throws(() => validateConfig({ ...config, design: { ...design, [k]: null } }, studio), ProjectError);
+  }
+  for (const [width, height] of [[320, 844], [960, 540]]) {
+    const scene = generate({ ...config, liveText: 'grow\nslow', design: { ...design, spacing: 10 } },
+      { ...context(studio), width, height });
+    assert.equal(scene.letters.at(-1).line, 1);
+    assert.ok(scene.letters.every(l => l.tx >= 0 && l.tx <= width && l.ty >= 0 && l.ty <= height));
+  }
 });
 
 test('schema validation rejects invalid fields, injected keys and wrong editions', () => {

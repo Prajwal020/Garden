@@ -20,6 +20,10 @@ The generation key includes edition, generator version, seed, mode, active text,
 
 The v1 geometry fixtures in `tests/unit/state.test.js` use fixed glyph widths. Future artistic changes require a new generator version and a new dispatch branch. Preserve the v1 path, including the theme constants, layout, species and drawing functions it depends on.
 
+## Studio composition and playback
+
+Schema 3 adds Studio settings defined in `state/design.js`. Earlier projects receive neutral settings. `core/composition.js` applies explicit layout and plant settings to fresh v1 output. The neutral path uses the original generator unchanged. Colour, playback and lighting stay out of the geometry key. `render/artwork.js` draws a timeline frame from its timestamp, including the seeded ambient field. Live pointer interaction uses the existing input and particle systems.
+
 ## Project storage
 
 `ui/projects.js` serializes actions and debounces edits for 900 ms. `state/projects.js` stores the name, edition, config, timestamp, draft flag and a small PNG preview together in IndexedDB. Named saves promote the working draft to a snapshot. Editing a snapshot creates another draft. Opening the page starts with the edition defaults so a saved draft only replaces the canvas when explicitly opened. Storage failures leave the in-memory config and file controls available. No project data is written to localStorage.

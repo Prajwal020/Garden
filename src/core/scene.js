@@ -85,8 +85,13 @@ function drawElement(B, e, l, age, kk, scene, now, f, amp, opts) {
     opts.perch.push({ id: e.id, x: p[0], y: p[1], R: e.R * S * kk });
   }
   const leanMul = theme.stem.style === 'desert' ? 0.18 : 0.22;
+  // Spread petals around the bloom's own centre, keeping the stem anchored.
+  const shape = e.spread ? points => points.map(([x, y]) => [p[0] + (x - p[0]) * e.spread, y]) : null;
   sp.draw(
-    B,
+    shape ? {
+      fill: (points, color) => B.fill(shape(points), color),
+      stroke: (points, color, w) => B.stroke(shape(points), color, w)
+    } : B,
     { x: p[0], y: p[1], R: e.R * S * kk, rot: e.rot + j[2] + rw + (tl ? tl[0] * leanMul : 0), e, age: a, tl },
     scene.C,
     !!theme.compact

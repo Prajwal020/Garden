@@ -48,8 +48,12 @@ export function warpPoint(scene, l, x, y, now) {
     const sw = theme.sway;
     const mul = typeof swayMul === 'number' ? swayMul : 1;
     const hh = Math.max(0, (l.y - y) / S);
-    const ph = (now / 1000) * (sw.freq ?? 1.15) + l.x * 0.005 + hh * 0.9;
-    x += Math.sin(ph) * S * (sw.ampX ?? 0.015) * mul * hh;
+    const d = scene.design;
+    const angle = (d?.wind || 0) * Math.PI / 180;
+    const ph = (now / 1000) * ((d?.windSpeed ?? 100) / 100) * (sw.freq ?? 1.15) + l.x * 0.005 + hh * 0.9;
+    const drift = Math.sin(ph) * S * (sw.ampX ?? 0.015) * mul * hh;
+    x += drift * Math.cos(angle);
+    y += drift * Math.sin(angle);
     if (sw.ampY) y += Math.cos(ph * (sw.yFreqMult ?? 0.75)) * S * sw.ampY * mul * hh;
   }
 

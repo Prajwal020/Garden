@@ -1,9 +1,16 @@
 import { hashStr } from './rng.js';
+import { geometryKeys, initialDesign } from '../state/design.js';
+import { composeGarden } from './composition.js';
 import { generateV1 } from './generator-v1.js';
 
 // Keep generator selection explicit. Never reinterpret a future project as v1.
 export function generate(config, context) {
-  if (config.genVersion === 1) return generateV1(config, context);
+  if (config.genVersion === 1) {
+    if (config.design && (config.liveText.includes('\n') || geometryKeys.some(k => config.design[k] !== initialDesign[k]))) {
+      return composeGarden(config, context);
+    }
+    return generateV1(config, context);
+  }
   throw new Error('Unsupported generator version.');
 }
 
@@ -11,6 +18,7 @@ export function generate(config, context) {
 export function generationKey(config) {
   const { genVersion, edition, seed, density, species, fontId, mode, text, preset, liveText } = config;
   return JSON.stringify([genVersion, edition, seed, density, species, fontId, mode,
+    ...(config.design ? geometryKeys.map(key => config.design[key]) : []),
     ...(mode === 'poster' ? [text, preset] : [liveText])]);
 }
 

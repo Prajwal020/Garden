@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 3 — Garden Studio
+
+- Added a full editor with six collapsible sections, control resets, editable seeds, history and a focus view. The desktop quick controls are still available.
+- Added multiline composition, plant geometry adjustments, atmospheric layers and timed playback with seeking. Existing projects migrate to schema 3 with the original v1 settings.
+- Added [Studio previews](docs/previews/phase-3/) and browser checks for reversible edits, deterministic scrubbing and touch layouts.
+
 ## Phase 2 — Reproducible gardens, history and projects
 
 - Separated live animation timing from generated geometry. Clearing, retyping and reloading the same config reproduce the same plants. Regrow now changes the stored seed.

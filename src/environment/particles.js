@@ -1,6 +1,6 @@
 import { h } from '../core/rng.js';
 
-function drawPetalShape(B, x, y, s, rot, col) {
+export function drawPetalShape(B, x, y, s, rot, col) {
   const cr = Math.cos(rot);
   const sr = Math.sin(rot);
   const T = (lx, ly) => [x + (lx * cr - ly * sr) * s, y + (lx * sr + ly * cr) * s];

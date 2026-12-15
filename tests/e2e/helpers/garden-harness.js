@@ -120,13 +120,21 @@ export async function captureEditionFrames(page, baseUrl, ed, vp, timesMs = TIME
       await page.keyboard.press('Enter');
       if (vp.width < 500) {
         const tog = page.locator('[data-tg="studio-toggle"]');
-        if (await tog.isVisible()) await tog.click();
+        // Exercise the drawer and return focus to its toggle as in the original mobile capture.
+        await tog.click();
+        if (await page.locator('.editor').isVisible()) await page.keyboard.press('Escape');
       }
     }
     for (const ch of ed.text) {
       await advanceVirtualTime(page, false, 20);
-      if (ch === ' ') await page.keyboard.press('Space');
-      else await page.keyboard.type(ch, { delay: 0 });
+      if (ch === ' ') {
+        await page.keyboard.press('Space');
+        // Space on the focused Studio toggle opened the old drawer. Dismiss
+        // the modal sheet so the following keys still reach the canvas.
+        if (ed.id === 'studio' && vp.width < 500 && await page.locator('.editor').isVisible()) {
+          await page.keyboard.press('Escape');
+        }
+      } else await page.keyboard.type(ch, { delay: 0 });
     }
   }
 

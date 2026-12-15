@@ -1,7 +1,7 @@
 import { emitPath } from './path.js';
 
 /** Creates a Canvas 2D vector drawing backend for `renderScene`. */
-export function createCanvasBackend(g, fontGetter) {
+export function createCanvasBackend(g, fontGetter, weight = 700) {
   const fontCss = typeof fontGetter === 'function' ? fontGetter : () => fontGetter;
   return {
     fill(p, col) {
@@ -28,6 +28,12 @@ export function createCanvasBackend(g, fontGetter) {
       g.textAlign = 'center';
       g.textBaseline = 'alphabetic';
       g.fillStyle = col;
+      if (weight > 700) {
+        g.strokeStyle = col;
+        g.lineJoin = 'round';
+        g.lineWidth = S * (weight - 700) / 5500;
+        g.strokeText(ch, x, y);
+      }
       g.fillText(ch, x, y);
     }
   };

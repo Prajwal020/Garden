@@ -1,6 +1,8 @@
 import { speciesRegistry } from '../core/registry.js';
 
-export const SCHEMA_VERSION = 2;
+import { fields, initialDesign, validSetting } from './design.js';
+
+export const SCHEMA_VERSION = 3;
 export const MAX_TEXT = 2048;
 export const MAX_FILE_BYTES = 64 * 1024;
 
@@ -23,6 +25,7 @@ function defaults(theme) {
   return {
     schemaVersion: SCHEMA_VERSION,
     genVersion: 1,
+    ...(theme.isStudio ? { design: initialDesign } : {}),
     edition: theme.id,
     seed: theme.defaultSeed,
     mode: 'type',
@@ -70,11 +73,17 @@ export function validateConfig(value, theme) {
   const c = Object.fromEntries(keys.map(key => [key, value[key]]));
   check(validSeed(c.seed), 'seed');
   check(['type', 'poster'].includes(c.mode), 'mode');
-  check(validText(c.text) && validText(c.liveText), 'text');
+  check(validText(c.text) && (theme.isStudio && typeof c.liveText === 'string'
+    ? validText(c.liveText.replaceAll('\n', ' ')) : validText(c.liveText)), 'text');
   check(theme.presets.some(p => p.id === c.preset), 'motion preset');
   check(Number.isInteger(c.palette) && c.palette >= 0 && c.palette < theme.palettes.length, 'palette');
 
   if (theme.isStudio) {
+    exactKeys(c.design, Object.keys(fields), 'studio settings');
+    c.design = Object.freeze(Object.fromEntries(Object.entries(fields).map(([key, field]) => {
+      check(validSetting(field, c.design[key]), field.label);
+      return [key, c.design[key]];
+    })));
     check(theme.fonts.some(f => f.id === c.fontId), 'font');
     check(theme.studioParticles.some(p => p.id === c.particles), 'particles');
     check(Array.isArray(c.species) && c.species.length > 0 &&
@@ -105,6 +114,9 @@ export function migrateConfig(value, theme) {
   if (value.schemaVersion === 1) {
     check(!Object.hasOwn(value, 'liveText'), 'version 1 fields');
     value = { genVersion: 1, ...value, schemaVersion: 2, liveText: value.text };
+  }
+  if (value.schemaVersion === 2) {
+    value = { ...(theme.isStudio ? { design: initialDesign } : {}), ...value, schemaVersion: 3 };
   }
   return validateConfig(value, theme);
 }
