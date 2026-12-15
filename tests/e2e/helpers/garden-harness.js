@@ -118,6 +118,8 @@ export async function captureEditionFrames(page, baseUrl, ed, vp, timesMs = TIME
       if (window.__tgIndex) window.__tgIndex.resize();
     });
   } else if (ed.text) {
+    // Phase 0 captured the original generator. Keep its pixels independent of new-project defaults.
+    await page.evaluate(() => window.__tg.upd({genVersion:1}));
     if (ed.id === 'studio') {
       await page.keyboard.press('Enter');
       if (vp.width < 500) {

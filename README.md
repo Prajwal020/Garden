@@ -42,9 +42,9 @@ In **Projects → Preview quality**, Auto starts at High and adjusts to frame ti
 
 With reduced motion enabled in the operating system, the gallery, typing canvas and poster display still compositions. Living letters fade into the full message. You can scrub Studio manually and export an animation. [See performance measurements and quality settings](docs/PERFORMANCE.md).
 
-## Botanical preview
+## Botanical style
 
-Under **Projects → Botanical style**, choose **V2 · Preview** to try the new plants with your current text, seed and palette. Choose **V1 · Original** or undo to switch back. New gardens and existing V1 projects keep their original style. Saves and links remember your choice.
+New gardens open in **V2**. To use the original plants, choose **Projects → Botanical style → V1 · Original**. You can switch styles with the same text, seed and palette, or undo the change. Saved projects and shared links keep their version, including V1.
 
 [Compare the two versions in all seven editions](docs/previews/phase-6/)
 

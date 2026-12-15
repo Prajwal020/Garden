@@ -14,7 +14,7 @@ const frame = (page,t) => page.evaluate(ms => {
 },t);
 const hash = page => page.evaluate(()=>window.__tg.sceneHash);
 
-test('every edition starts in v1, previews v2 in Type and Poster and restores v1 on undo', async ({page}) => {
+test('every edition starts in v2, switches to v1 and restores v2 in Type and Poster', async ({page}) => {
   await visit(page);
   const errors = [];
   page.on('pageerror',error => errors.push(error.message));
@@ -26,23 +26,24 @@ test('every edition starts in v1, previews v2 in Type and Poster and restores v1
     });
     await page.keyboard.press('Enter');
     await page.keyboard.type('grow');
-    const original = await hash(page);
+    const current = await hash(page);
     await button(page,'Projects').click();
     const style = page.locator('#garden-version');
-    await expect(style).toHaveValue('1');
-    await style.selectOption('2');
-    const preview = await hash(page);
-    expect(preview).not.toBe(original);
+    await expect(style).toHaveValue('2');
+    await style.selectOption('1');
+    const original = await hash(page);
+    expect(original).not.toBe(current);
     const painted = await frame(page,7200);
     await page.keyboard.press('Control+z');
-    expect(await hash(page)).toBe(original);
+    expect(await hash(page)).toBe(current);
     expect((await frame(page,7200)) === painted).toBe(false);
     await page.keyboard.press('Control+Shift+z');
-    expect(await hash(page)).toBe(preview);
+    expect(await hash(page)).toBe(original);
+    await page.keyboard.press('Control+z');
     await page.keyboard.press('Backspace');
     await frame(page,7300);
     await page.keyboard.type('w');
-    expect(await hash(page)).toBe(preview);
+    expect(await hash(page)).toBe(current);
     await button(page,'Poster').click();
     const first = await frame(page,8000);
     expect((await frame(page,8560)) === first).toBe(false);
@@ -51,12 +52,14 @@ test('every edition starts in v1, previews v2 in Type and Poster and restores v1
   }
 });
 
-test('a saved v2 card reopens with its generator and leaves new mobile sessions on v1', async ({browser}) => {
+for (const version of [1,2]) test(`saved v${version} cards reopen with their generator and new mobile sessions use v2`, async ({browser}) => {
   const p = await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
   await visit(p);
   await p.goto(process.env.PW_BASE_URL+'/studio.html');
-  await button(p,'Projects').tap();
-  await p.locator('#garden-version').selectOption('2');
+  if (version === 1) {
+    await button(p,'Projects').tap();
+    await p.locator('#garden-version').selectOption('1');
+  }
   await p.locator('[data-tg=studio-toggle]').tap();
   await p.locator('#make-kind').selectOption('card');
   await p.locator('#make-occasion').selectOption('romantic');
@@ -69,9 +72,9 @@ test('a saved v2 card reopens with its generator and leaves new mobile sessions 
   await expect(p.getByText('Project saved.',{exact:true})).toBeVisible();
   await p.reload();
   await button(p,'Projects').tap();
-  await expect(p.locator('#garden-version')).toHaveValue('1');
+  await expect(p.locator('#garden-version')).toHaveValue('2');
   await button(p.getByRole('listitem').filter({hasText:'Rose card'}),'Open').tap();
   await expect.poll(()=>hash(p)).toBe(expected);
-  expect(await p.evaluate(()=>window.__tg.state.genVersion)).toBe(2);
+  expect(await p.evaluate(()=>window.__tg.state.genVersion)).toBe(version);
   await p.close();
 });

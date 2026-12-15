@@ -20,7 +20,7 @@ const frozen = {
 };
 for (const id of Object.keys(frozen)) await import('../../src/themes/' + id + '.js');
 const studio = themeRegistry.get('studio');
-const config = defaultConfig(studio);
+const config = validateConfig({ ...defaultConfig(studio), genVersion: 1 }, studio);
 const context = theme => ({ theme, width: 1280, height: 720, measureWidth: ch => ch === ' ' ? 0.35 : 0.6 });
 
 test('named RNG streams keep the v1 sequence and advance independently', () => {
@@ -38,7 +38,7 @@ test('named RNG streams keep the v1 sequence and advance independently', () => {
 for (const theme of themeRegistry.list()) {
   test(theme.id + ' v1 Type and Poster hashes survive a JSON round trip', () => {
     for (const [index, mode] of ['type', 'poster'].entries()) {
-      const c = validateConfig({ ...defaultConfig(theme), mode, liveText: 'in bloom', text: 'in bloom' }, theme);
+      const c = validateConfig({ ...defaultConfig(theme), genVersion: 1, mode, liveText: 'in bloom', text: 'in bloom' }, theme);
       const hash = value => sceneHash(generate(value, context(theme)));
       assert.equal(hash(c), frozen[theme.id][index]);
       assert.equal(hash(parseProject(JSON.stringify(c), theme)), hash(c));
@@ -50,7 +50,7 @@ for (const theme of themeRegistry.list()) {
 test('cached appends and deletions match fresh generation including word cuts', () => {
   for (const theme of themeRegistry.list()) {
     let prefix;
-    const base = defaultConfig(theme);
+    const base = { ...defaultConfig(theme), genVersion: 1 };
     for (const liveText of ['s', 'st', 'stu', 'stud', 'studi', 'studio', 'studio ', 'studio  ',
       'studio  x', 'studio  ', 'studio ', 'studio', 'studi']) {
       const c = { ...base, liveText };
@@ -150,7 +150,7 @@ test('slider events coalesce per gesture and editing after undo discards redo', 
 
 test('schema 3 keeps original scenes, rejects unknown creative and seasonal settings', () => {
   for (const theme of themeRegistry.list()) {
-    const current = defaultConfig(theme);
+    const current = { ...defaultConfig(theme), genVersion: 1 };
     const { creative, season, ...legacy } = current;
     const restored = migrateConfig({ ...legacy, schemaVersion: 3 }, theme);
     assert.deepEqual(restored, current);
@@ -166,8 +166,8 @@ test('schema 3 keeps original scenes, rejects unknown creative and seasonal sett
 
 test('season changes keep the branch geometry and survive both Type and Poster round trips', () => {
   const theme = themeRegistry.get('sakura-wind');
-  for (const mode of ['type','poster']) {
-    const base = { ...defaultConfig(theme), liveText: 'sakura wind', mode };
+  for (const genVersion of [1,2]) for (const mode of ['type','poster']) {
+    const base = { ...defaultConfig(theme), genVersion, liveText: 'sakura wind', mode };
     const branches = scene => scene.letters.flatMap(l => l.els.filter(e => e.t === 'stem'));
     const original = generate(base,context(theme));
     for (const season of Object.keys(theme.seasons)) {

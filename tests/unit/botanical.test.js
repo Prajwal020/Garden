@@ -16,14 +16,16 @@ for (const id of ['type-garden','sunlit-meadow','lotus-pond','night-bloom','saku
 
 const context = theme => ({theme, width:1024, height:600, measureWidth:ch => ch === ' ' ? .33 : .58});
 
-test('v2 is explicit, deterministic and portable without changing the original project', async () => {
+test('v2 is the default and both generators preserve projects and shared links', async () => {
   for (const theme of themeRegistry.list()) {
     for (const mode of ['type','poster']) {
-      const original = validateConfig({...defaultConfig(theme), mode, liveText:theme.defaultText},theme);
-      assert.equal(original.genVersion,1);
+      const v2 = validateConfig({...defaultConfig(theme), mode, liveText:theme.defaultText},theme);
+      assert.equal(v2.genVersion,2);
+      const original = validateConfig({...v2,genVersion:1},theme);
       const base = generate(original,context(theme));
       const before = sceneHash(base);
-      const v2 = validateConfig({...original,genVersion:2},theme);
+      const v1Link = await decodeHash(await encodeHash(original),theme);
+      assert.equal(sceneHash(generate(v1Link.config,context(theme))),before);
       const scene = generate(v2,{...context(theme),prefix:base.letters});
       const hash = sceneHash(scene);
       assert.notEqual(hash,before);

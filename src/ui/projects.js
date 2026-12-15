@@ -28,7 +28,7 @@ export function mountProjects(engine) {
     <label class="project-style">Botanical style
       <select id="garden-version">
         <option value="1">V1 · Original</option>
-        <option value="2">V2 · Preview</option>
+        <option value="2">V2 · Default</option>
       </select>
     </label>
     <label class="project-style">Preview quality

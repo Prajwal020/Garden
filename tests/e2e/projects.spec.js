@@ -183,7 +183,7 @@ test('Poster JSON exports, rejects invalid files without changing the scene, the
   const json = await readFile(await (await download).path(), 'utf8');
   const config = JSON.parse(json);
   expect(config).toEqual(await state(page));
-  expect(config.genVersion).toBe(1);
+  expect(config.genVersion).toBe(2);
   for (const [source, message] of [
     ['{broken', 'invalid JSON'], [' '.repeat(65537), '64 KB'],
     [JSON.stringify({ ...config, schemaVersion: 88 }), 'Unsupported project version'],
@@ -205,6 +205,7 @@ test('Poster JSON exports, rejects invalid files without changing the scene, the
   await upload(page, JSON.stringify({ ...legacy, schemaVersion: 1 }));
   await expect(page.getByRole('dialog')).toBeHidden();
   expect((await state(page)).liveText).toBe('starry');
+  expect((await state(page)).genVersion).toBe(1);
 });
 
 test('bad stored data is recoverable and a stale draft cannot overwrite a saved project', async ({ page }) => {

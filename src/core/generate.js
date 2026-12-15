@@ -9,6 +9,13 @@ import { generateV1 } from './generator-v1.js';
 // Keep generator selection explicit. Never reinterpret a future project as v1.
 export function generate(config, context) {
   if (config.genVersion === 2) {
+    // Grow the same supporting branches in every season. Spring flower placement
+    // determines V2 side shoots, so replace the blossoms only after that pass.
+    if (config.season && config.season !== 'spring') {
+      const spring = generate({ ...config, season:'spring' }, context);
+      const foliage = applySeason(spring, context.theme.seasons[config.season]);
+      return growCanopy(foliage, config, context.theme);
+    }
     // Reuse the edition's layout and stem scaffold, never an already decorated prefix.
     const base = generate({ ...config, genVersion: 1 }, { ...context, prefix: null });
     return growCanopy(base, config, context.theme);

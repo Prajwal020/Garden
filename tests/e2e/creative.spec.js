@@ -98,7 +98,12 @@ test('Greeting card exports its full message and frame at the chosen print dimen
   const png = PNG.sync.read(await download(page));
   expect([png.width,png.height]).toEqual([2100,1500]);
   const svg = (await download(page,'svg')).toString();
-  expect(svg.match(/<text /g)).toHaveLength(7);
+  // V2 paints a protective outline and then the fill for each visible letter.
+  const letters = [...svg.matchAll(/<text [^>]*fill="([^"]+)"[^>]*>([^<]*)<\/text>/g)];
+  for (const outline of [true,false]) {
+    const layer = letters.filter(([,fill]) => (fill === 'none') === outline);
+    expect(layer.map(([, ,ch]) => ch).join('')).toBe('dearSam');
+  }
   expect(svg).toContain('width="2100" height="1500"');
   const colourAt = (x,y) => png.data.readUInt32BE((y*png.width+x)*4);
   // The small flower at the crown of the arch is part of the file.

@@ -22,7 +22,7 @@ The v1 geometry fixtures in `tests/unit/state.test.js` use fixed glyph widths. F
 
 ## Botanical preview
 
-New projects default to `genVersion: 1`. Schema 4 accepts an explicit version 2. Earlier schemas can only describe v1. In v2, `core/generator-v2.js` starts from fresh v1 layout and branch geometry. It accepts candidate positions against a page-wide grid of variable-radius exclusion disks in em units. Flower heads have first choice, followed by leaves at nodes along the parent stem. Cactus joints stay connected. A wider canvas or a different line break can change which neighbours compete for space. V2 therefore skips cached v1 letter prefixes.
+New projects default to `genVersion: 2`. Schema 4 preserves the explicit version in saved projects and shared links. Earlier schemas can only describe v1. In v2, `core/generator-v2.js` starts from fresh v1 layout and branch geometry. It accepts candidate positions against a page-wide grid of variable-radius exclusion disks in em units. Flower heads have first choice, followed by leaves at nodes along the parent stem. Cactus joints stay connected. A wider canvas or a different line break can change which neighbours compete for space. V2 therefore skips cached v1 letter prefixes.
 
 The v2 drawing functions in `botanicals/` use the same vector drawing commands as v1. Seeded variation controls curvature, angle and shading. The shared wind field in `environment/wind.js` moves nearby points together. Poster motion samples a closed path through the field.
 

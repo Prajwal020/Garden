@@ -1,6 +1,6 @@
 # Botanical review
 
-**V1 is on the left. V2 is on the right.** Each pair uses the same text, seed, palette, font, dimensions and frame time. V1 remains the default.
+**V1 is on the left. V2 is on the right.** Each pair uses the same text, seed, palette, font, dimensions and frame time. These comparisons were captured before V2 became the default for new gardens.
 
 [Watch all seven grow and wither side by side](growth.mp4) · [Open the overview](overview.png)
 

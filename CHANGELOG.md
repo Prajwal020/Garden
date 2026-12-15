@@ -1,5 +1,10 @@
 # Changelog
 
+## V2 release
+
+- Fixed V2 Sakura Wind so its side branches survive the change from spring flowers to summer or autumn leaves and bare winter wood.
+- New gardens in all seven editions open in V2. Existing projects and links keep their generator. V1 remains available under Projects → Botanical style.
+
 ## Phase 7 — Performance, accessibility and project hygiene
 
 - Added Auto, Low, Balanced, High and Ultra preview quality in Projects. Coalesced resizing, paused hidden previews and reused particle objects, path coordinates and static artwork. [Performance measurements](docs/PERFORMANCE.md) cover all eight pages. Sampled allocations fell but remain above zero.

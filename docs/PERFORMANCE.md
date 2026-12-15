@@ -1,6 +1,6 @@
 # Phase 7 performance
 
-Run `node scripts/profile-phase7.mjs` from the repository root after installing the development dependencies. It starts the local test server, launches headless Chrome and prints one JSON line per page and throttle setting. The comparison run used the same script against Phase 6 (`9707126`) with `--before` to supply the original local test font responses. The flag only changes font routing. The site now loads those subsets directly.
+The measurements below used V1 at commit `073aabd`. Run `node scripts/profile-phase7.mjs` from the repository root after installing the development dependencies to measure the current default, now V2. It starts the local test server, launches headless Chrome and prints one JSON line per page and throttle setting. The comparison run used the same script against Phase 6 (`9707126`) with `--before` to supply the original local test font responses. The flag only changes font routing. The site now loads those subsets directly.
 
 The viewport was 1280 × 720 at DPR 1, using the fixed V1 text and seeds from [the visual test harness](../tests/e2e/helpers/garden-harness.js). Timing begins after 1.5 seconds of warm-up with 90 animation timestamps per sample. The 4× run uses DevTools CPU throttling, with Balanced explicitly selected on the seven interactive pages. The gallery has a fixed 2× DPR ceiling. The Phase 6 column uses its only quality setting.
 

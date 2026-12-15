@@ -160,8 +160,7 @@ test('damaged links leave the original garden editable', async ({page}) => {
 
 test('v2 has matching PNG and SVG contours even with identical text and ground colours', async ({page,browserName}) => {
   await visit(page);
-  await button(page,'Projects').click();
-  await page.locator('#garden-version').selectOption('2');
+  expect(await page.evaluate(() => window.__tg.state.genVersion)).toBe(2);
   await page.evaluate(() => {
     const app = window.__tg;
     app.upd({liveText:'bloom', customColors:{bg:'#eeeeee',text:'#eeeeee',red:'#b34234',

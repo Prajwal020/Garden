@@ -24,7 +24,7 @@ function exactKeys(value, keys, field) {
 function defaults(theme) {
   return {
     schemaVersion: SCHEMA_VERSION,
-    genVersion: 1,
+    genVersion: 2,
     ...(theme.isStudio ? { design: initialDesign, creative: initialCreative } : {}),
     ...(theme.seasons ? { season: 'spring' } : {}),
     edition: theme.id,
