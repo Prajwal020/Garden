@@ -12,6 +12,12 @@ export const sakuraWindTheme = {
   posterPrefix: 'sakura-wind-',
   defaultText: 'sakura wind',
   defaultSeed: 14,
+  seasons: {
+    spring: { label: 'Spring · Cherry blossoms', palette: 0 },
+    summer: { label: 'Summer · Green canopy', palette: 3, foliage: ['#84B556','#47896A','#B3CC70'] },
+    autumn: { label: 'Autumn · Falling leaves', palette: 7, foliage: ['#C74E28','#E98A32','#ECB346'], weather: 'leaves' },
+    winter: { label: 'Winter · Light snow', palette: 8, weather: 'snow' }
+  },
   font: {
     css: '"Bodoni Moda",Georgia,serif',
     svgFamily: 'Bodoni Moda, Georgia, serif',

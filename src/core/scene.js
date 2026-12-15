@@ -51,7 +51,8 @@ function drawElement(B, e, l, age, kk, scene, now, f, amp, opts) {
     const sc = spr((age - e.d0) / 1000, theme.leafOpts.damping ?? 7, theme.leafOpts.frequency ?? 15) * kk;
     if (sc <= 0) return;
     const p = wx(e.x, e.y);
-    drawLeaf(B, p[0], p[1], e.a + j[2] + rw, e.L * S * sc, e.bend, scene.C, theme.leafOpts);
+    drawLeaf(B, p[0], p[1], e.a + j[2] + rw, e.L * S * sc, e.bend,
+      e.foliage ? { ...scene.C, blue: e.foliage } : scene.C, theme.leafOpts);
     return;
   }
   if (e.t === 'pad') {

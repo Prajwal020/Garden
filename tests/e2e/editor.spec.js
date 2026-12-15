@@ -94,10 +94,17 @@ test('Studio sheet starts closed, traps focus and fits touch screens in either o
     await expect(sheet).toBeVisible();
     await edit(page,'liveText').fill('soft\nrain');
     await sheet.evaluate(el => el.querySelectorAll('details').forEach(d => d.open = true));
-    expect(await sheet.evaluate(el => [el.matches(':modal'), el.scrollWidth <= el.clientWidth,
-      document.body.scrollWidth <= innerWidth,
-      [...el.querySelectorAll('button,input,select,summary')].every(e => e.offsetHeight >= 44 && e.offsetWidth >= 44)
-    ])).toEqual([true,true,true,true]);
+    for (const kind of ['garden','letter','card','art']) {
+      await sheet.locator('#make-kind').selectOption(kind);
+      if (kind === 'art') await sheet.locator('#make-artSize').selectOption('custom');
+      expect(await sheet.evaluate(el => {
+        const sections = el.querySelector('.sections');
+        const controls = [...el.querySelectorAll('button,input,select,summary,textarea')];
+        return [el.matches(':modal'), el.scrollWidth <= el.clientWidth, sections.scrollWidth <= sections.clientWidth,
+          document.body.scrollWidth <= innerWidth,
+          controls.filter(e => !e.closest('[hidden]')).every(e => e.offsetHeight >= 44 && e.offsetWidth >= 44)];
+      }), kind).toEqual([true,true,true,true,true]);
+    }
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
     await page.close();

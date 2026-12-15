@@ -1,3 +1,4 @@
+import { creation, isLetter, pageSize } from '../state/creative.js';
 import { encodeHash, decodeHash } from '../share/codec.js';
 import { renderFile, motionFormats, projectFile } from '../export/output.js';
 import { videoConfig } from '../export/video.js';
@@ -80,6 +81,8 @@ export function mountOutput(app) {
     if (format === 'json') notes.push('Includes the seed and settings. No thumbnails or undo history.');
     if (format === 'alpha') notes.push('All background layers are removed.');
     if (motionFormats.includes(format)) notes.push('Silent, fixed frame rate. Up to 192 MB.');
+    else if (creation(app.state) === 'art') notes.push('Complete artwork. Screen guides are excluded.');
+    else if (isLetter(app.state) && format !== 'json') notes.push('Stills show the complete message.');
     else if (format !== 'json' && app.state.mode === 'type') notes.push('Uses the Studio playhead or the settled garden.');
     if (format !== 'json') notes.push('Video needs a supported encoder and even dimensions.');
     q('.limitations').textContent = notes.join(' ');
@@ -130,7 +133,8 @@ export function mountOutput(app) {
     status('');
     shareLink.hidden = true;
     const poster = app.state.mode === 'poster';
-    original = poster ? [1080,1080] : [app.W,app.H];
+    view.checked = creation(app.state) !== 'garden';
+    original = poster ? [1080,1080] : pageSize(app.state) || [app.W,app.H];
     fields.width.value = original[0];
     fields.height.value = original[1];
     fields.aspect.value = fields.resolution.value = 'original';
@@ -220,13 +224,40 @@ export function mountOutput(app) {
   btn('copy').onclick = () => share(false);
   btn('share').onclick = () => share(true);
 
+  // Presentation content is inert. A separate full-page button works with
+  // taps, mouse, Enter and Space without reopening the keyboard or editor.
+  const replay = document.createElement('button');
+  replay.className = 'recipient-replay';
+  replay.hidden = true;
+  replay.onclick = () => app.replay();
+  document.body.append(replay);
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const motionChanged = () => { if (isLetter(app.state)) app.replay(); };
+  motion.addEventListener('change',motionChanged);
+  let returnHash = null;
+  async function preview() {
+    const hash = await encodeHash(app.state,true);
+    if (!hash) {
+      downloadBlob(projectFile(app.state), fileName('json'));
+      return false;
+    }
+    returnHash = location.hash;
+    location.hash = hash;
+    return true;
+  }
+  const escapePreview = e => {
+    if (e.key === 'Escape' && returnHash !== null && app.presenting) history.back();
+  };
+  window.addEventListener('keydown',escapePreview);
   let revisionHash = 0;
   async function load() {
     const id = ++revisionHash;
     const hash = location.hash;
     if (hash && !/^#(view|c=)/.test(hash) && !app.presenting) return;
     try {
-      const { config, view } = /^#(view|c=)/.test(hash) ? await decodeHash(hash,app.theme) : {};
+      // Returning to an editable link must keep changes made since it loaded.
+      const returning = hash === returnHash;
+      const { config, view } = !returning && /^#(view|c=)/.test(hash) ? await decodeHash(hash,app.theme) : {};
       if (id !== revisionHash) return;
       app.presenting = false;
       if (config) app.restore(config);
@@ -238,18 +269,32 @@ export function mountOutput(app) {
         app.rootEl.classList.remove('editing');
         document.activeElement?.blur();
       }
-      if (config?.design && config.mode === 'type') app.seek(0,true);
+      replay.hidden = !(view && isLetter(app.state));
+      if (!replay.hidden) {
+        replay.setAttribute('aria-label',app.state.liveText + '. Replay message');
+        replay.focus({preventScroll:true});
+      }
+      if (creation(app.state) === 'art') app.seek(app.state.design.duration * 1000);
+      else if (isLetter(app.state)) app.replay();
+      else if (config?.design && config.mode === 'type') app.seek(0,true);
+      if (returning) {
+        returnHash = null;
+        app.editor.open();
+      }
       if (config) app.frame();
     } catch (error) { app.projects.notify(error.message); }
   }
   window.addEventListener('hashchange',load);
   load();
   return {
-    open,
+    open, preview,
     quick(format) { if (!controller) { open(format); save(true); } },
     destroy() {
       controller?.abort();
       window.removeEventListener('hashchange',load);
+      window.removeEventListener('keydown',escapePreview);
+      motion.removeEventListener('change',motionChanged);
+      replay.remove();
       dialog.remove();
     }
   };

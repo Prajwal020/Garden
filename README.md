@@ -34,6 +34,18 @@ Drag the timeline to pause on a frame. Play continues from that position. Restar
 
 [Desktop](docs/previews/phase-3/editor-1280.png) · [Phone](docs/previews/phase-3/editor-390.png) · [Landscape](docs/previews/phase-3/editor-844.png)
 
+## Creative modes
+
+Open [Studio](studio.html) and choose **Edit → Create** on desktop or **Studio → Create** on a phone.
+
+- **Living Letter** lets you edit an occasion template, message, reveal order and speed. Choose **Preview** to try it. Tap to replay, then use Back or Escape to return to editing. **Export & share** selects a read-only link by default. Recipients who prefer reduced motion see a gentle fade into the complete message.
+- **Greeting card** keeps the letter and adds a frame and print size. Choose PNG and leave the resolution at Original for 300 pixels per inch at the listed size.
+- **Wallpaper & artwork** fits your words and plants to a device, aspect ratio or custom size. Keep Auto-fit on for wrapping. Use the clock or desktop guide to position the artwork. Guides stay out of presentations and exported images.
+
+In [Sakura Wind](sakura-wind.html), choose **Projects → Season** to switch between blossoms, green foliage, falling leaves and bare branches with snow.
+
+[Browse the creative previews](docs/previews/phase-5/)
+
 ## Export and share
 
 Open **Projects → Export & share**, or use **Output → Export** in the Studio editor. Choose a [file format and size](docs/EXPORT_MATRIX.md) or copy a link. **Read-only presentation** opens just the artwork. Links contain your words and settings, so share them only with intended recipients. Long links download a project file instead.

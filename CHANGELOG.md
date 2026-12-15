@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 5 — Creative modes
+
+- Added Living Letters with editable occasion templates, timed reveals, tap-to-replay links and a reduced-motion fade. Greeting cards reuse the same messages and add three frames and four print sizes.
+- Added wallpaper presets, custom dimensions, automatic text and plant layout, and optional clock and desktop guides.
+- Added four seasons to Sakura Wind. Schema 4 keeps older Studio projects in Free type and older Sakura Wind projects in spring.
+- Added [desktop and phone previews, exported artwork and seasonal samples](docs/previews/phase-5/) and [browser tests for each workflow](tests/e2e/creative.spec.js).
+
 ## Phase 4 — Export and sharing
 
 - Added the [export dialog](docs/previews/phase-4/) with custom sizes, presets, quality, animation timing, progress and cancellation in every edition. The [export matrix](docs/EXPORT_MATRIX.md) lists the supported formats and constraints.

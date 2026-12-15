@@ -171,6 +171,12 @@ html[data-touch] [data-tg="app"] {
   overscroll-behavior: contain;
   touch-action: pan-y;
 }
+/* Keep the buttons still while the saved-project list loads below them. */
+.projects:not(.output) {
+  --projects-top: max(18px, 50dvh - 270px);
+  margin-top: var(--projects-top);
+  max-height: calc(100dvh - var(--projects-top) - 18px);
+}
 .projects::backdrop { background: rgb(0 0 0 / 58%); }
 .projects header, .project-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .projects header { justify-content: space-between; margin-bottom: 12px; }
@@ -180,7 +186,14 @@ html[data-touch] [data-tg="app"] {
 .projects [role="status"] { color: #e7cea3; margin-top: 12px; }
 .projects form { flex: 1; margin: 18px 0 10px; }
 .projects label { display: block; margin-bottom: 6px; }
-.projects input, .projects button {
+.projects #garden-season {
+  margin: 14px 0 0 12px;
+  min-height: 44px;
+  max-width: 100%;
+  background: #0c0e10;
+  font-size: 16px;
+}
+.projects input, .projects button, .projects :where(#garden-season) {
   min-height: 40px;
   border: 1px solid #555954;
   color: inherit;

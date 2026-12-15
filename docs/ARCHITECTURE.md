@@ -14,7 +14,7 @@ The root HTML files are the public URLs. Each loads an entry in `src/entries/` a
 
 `state/config.js` validates and freezes each config. The engine reads its current config from `state/history.js`, which keeps up to 100 previous snapshots in memory. Consecutive inputs during a slider drag share a gesture token. The Studio drawer, export status and browser objects stay outside the config.
 
-Schema versions 2 and 3 use `liveText` for Type and `text` for Poster. The schema 1 compatibility format has the same fields except that it uses `text` for both modes and can omit `genVersion`. No project files shipped before Phase 2. Both IndexedDB reads and file imports use the migration and validation path. The importer rejects unknown versions, other editions and unexpected fields. Project files are limited to 64 KiB, and each text field to 2,048 UTF-16 units. Poster retains its existing 40-unit render limit.
+Schema versions 2 through 4 use `liveText` for Type and `text` for Poster. The schema 1 compatibility format has the same fields except that it uses `text` for both modes and can omit `genVersion`. No project files shipped before Phase 2. Both IndexedDB reads and file imports use the migration and validation path. The importer rejects unknown versions, other editions and unexpected fields. Project files are limited to 64 KiB, and each text field to 2,048 UTF-16 units. Poster retains its existing 40-unit render limit.
 
 The generation key includes edition, generator version, seed, mode, active text, font, species, density and the active Poster preset. Palette, sway, boil and particle controls affect drawing without rebuilding geometry. Viewport changes in Type and new font metrics invalidate the fitted scene. The scene hash rounds numeric values to four decimal places and excludes the seed itself. Compare hashes with the same font metrics and dimensions. Use visual comparison across engines.
 
@@ -23,6 +23,12 @@ The v1 geometry fixtures in `tests/unit/state.test.js` use fixed glyph widths. F
 ## Studio composition and playback
 
 Schema 3 adds Studio settings defined in `state/design.js`. Earlier projects receive neutral settings. `core/composition.js` applies explicit layout and plant settings to fresh v1 output. The neutral path uses the original generator unchanged. Colour, playback and lighting stay out of the geometry key. `render/artwork.js` draws a timeline frame from its timestamp, including the seeded ambient field. Live pointer interaction uses the existing input and particle systems.
+
+## Creative modes
+
+Schema 4 adds `creative` in Studio and `season` in editions whose theme defines seasons. Migration keeps existing layouts in Free type and preserves Sakura Wind's spring scene. Occasion presets supply ordinary editable fields. The full text remains in the project. `typography/reflow.js` derives breaks at the requested dimensions during composition, and `core/reveal.js` assigns start times to the resulting glyph positions.
+
+Cards and wallpapers use a fixed logical page. `render/stage.js` fits it into the preview and draws optional guides outside the shared renderer. Frames and seasonal weather use the same drawing backend for screen and export. `environment/seasons.js` derives foliage from fresh v1 branches and uses isolated random streams for colour and weather.
 
 ## Project storage
 

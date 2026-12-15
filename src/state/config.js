@@ -1,8 +1,8 @@
 import { speciesRegistry } from '../core/registry.js';
-
+import { cardSizes, frames, guides, validPage, initialCreative, occasions, orders } from './creative.js';
 import { fields, initialDesign, validSetting } from './design.js';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const MAX_TEXT = 2048;
 export const MAX_FILE_BYTES = 64 * 1024;
 
@@ -25,7 +25,8 @@ function defaults(theme) {
   return {
     schemaVersion: SCHEMA_VERSION,
     genVersion: 1,
-    ...(theme.isStudio ? { design: initialDesign } : {}),
+    ...(theme.isStudio ? { design: initialDesign, creative: initialCreative } : {}),
+    ...(theme.seasons ? { season: 'spring' } : {}),
     edition: theme.id,
     seed: theme.defaultSeed,
     mode: 'type',
@@ -78,7 +79,19 @@ export function validateConfig(value, theme) {
   check(theme.presets.some(p => p.id === c.preset), 'motion preset');
   check(Number.isInteger(c.palette) && c.palette >= 0 && c.palette < theme.palettes.length, 'palette');
 
+  if (theme.seasons) check(typeof c.season === 'string' && Object.hasOwn(theme.seasons, c.season), 'season');
   if (theme.isStudio) {
+    exactKeys(c.creative, Object.keys(initialCreative), 'creative settings');
+    const { width, height, guide, frame, cardSize, kind, occasion, order, pace } = c.creative;
+    check(['garden','letter','card','art'].includes(kind), 'creation');
+    check(typeof occasion === 'string' && Object.hasOwn(occasions, occasion), 'occasion');
+    check(typeof order === 'string' && Object.hasOwn(orders, order), 'reveal order');
+    check(Number.isInteger(pace) && pace >= 50 && pace <= 200 && pace % 5 === 0, 'reveal speed');
+    check(typeof frame === 'string' && Object.hasOwn(frames,frame), 'card frame');
+    check(typeof cardSize === 'string' && Object.hasOwn(cardSizes,cardSize), 'card size');
+    check(validPage(width,height), 'art dimensions');
+    check(typeof guide === 'string' && Object.hasOwn(guides,guide), 'guide');
+    c.creative = Object.freeze({ width, height, guide, frame, cardSize, kind, occasion, order, pace });
     exactKeys(c.design, Object.keys(fields), 'studio settings');
     c.design = Object.freeze(Object.fromEntries(Object.entries(fields).map(([key, field]) => {
       check(validSetting(field, c.design[key]), field.label);
@@ -117,6 +130,10 @@ export function migrateConfig(value, theme) {
   }
   if (value.schemaVersion === 2) {
     value = { ...(theme.isStudio ? { design: initialDesign } : {}), ...value, schemaVersion: 3 };
+  }
+  if (value.schemaVersion === 3) {
+    value = { ...value, ...(theme.isStudio ? { creative: initialCreative } : {}),
+      ...(theme.seasons ? { season: 'spring' } : {}), schemaVersion: 4 };
   }
   return validateConfig(value, theme);
 }

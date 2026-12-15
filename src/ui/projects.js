@@ -52,6 +52,17 @@ export function mountProjects(engine) {
   const file = find('[type=file]');
   const status = find('[role=status]');
   const nameInput = find('#project-name');
+  const seasons = engine.theme.seasons;
+  if (seasons) {
+    const label = document.createElement('label');
+    label.textContent = 'Season';
+    const select = document.createElement('select');
+    select.id = 'garden-season';
+    for (const [key, {label}] of Object.entries(seasons)) select.add(new Option(label, key));
+    select.onchange = () => engine.upd({ season: select.value, palette: seasons[select.value].palette });
+    label.append(select);
+    find('form').before(label);
+  }
   let noticeTimer;
   let draftId;
   let timer;
@@ -73,6 +84,7 @@ export function mountProjects(engine) {
   }
 
   function update() {
+    if (seasons) find('#garden-season').value = engine.state.season;
     action('undo').disabled = !engine.history.past.length;
     action('redo').disabled = !engine.history.future.length;
   }

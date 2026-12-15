@@ -1,3 +1,7 @@
+import { drawWeather } from '../environment/seasons.js';
+import { drawCard } from './card.js';
+import { creation, isLetter } from '../state/creative.js';
+import { revealLetters } from '../core/reveal.js';
 import { renderScene, renderPosterFrame } from '../core/scene.js';
 import { createRng } from '../core/rng.js';
 import { drawRipples } from '../environment/ripples.js';
@@ -77,18 +81,23 @@ export function drawArtwork(B, scene, config, theme, pal, t) {
   if (config.mode === 'poster') {
     renderPosterFrame(scene, t, B, { pal, props: config, theme, drawUnderlay,
       posterFly: (...args) => new ButterflySystem(theme).posterFly(...args),
-      drawAmbience: (bk, time, poster, colors) => drawPosterAmbience(theme.particles, bk, time, poster, colors)
+      drawAmbience: config.season && config.season !== 'spring' ? null
+        : (bk, time, poster, colors) => drawPosterAmbience(theme.particles, bk, time, poster, colors)
     });
   } else {
     const step = Math.min(90, (d?.duration || 8) * 400 / Math.max(1, scene.letters.length));
-    const letters = scene.letters.map((l, i) => {
+    const reveal = isLetter(config) ? revealLetters(scene, config, t) : null;
+    const letters = reveal?.letters ?? scene.letters.map((l, i) => {
       const birth = i * step;
       return { ...l, x: l.tx, y: l.ty, birth, tb: birth, cut: l.endEls ? birth + step : null };
     });
+    const speed = reveal?.speed ?? (d?.speed ?? 100) / 100;
     renderScene({ letters, S: scene.S, C: pal.C, theme, live: true,
-      speed: (d?.speed ?? 100) / 100, sway: config.sway, design: d,
+      speed, sway: config.sway, design: d,
       boil: config.boil, recoil: theme.defaultProps?.recoil ?? 20
     }, t, B, { drawUnderlay });
   }
   drawVisitors(B, t, scene, config, theme, pal.C);
+  drawWeather(B, t, scene, config, theme);
+  if (creation(config) === 'card') drawCard(B,scene,config.creative,pal.C);
 }

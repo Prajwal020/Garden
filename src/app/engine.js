@@ -13,6 +13,7 @@ import { registerAllSpecies } from '../botanicals/index.js';
 import { createCanvasBackend } from '../render/canvas-backend.js';
 import { measureGlyphWidth } from '../typography/layout.js';
 import { ButterflySystem, isLightHex } from '../environment/organisms.js';
+import { drawWeather } from '../environment/seasons.js';
 import { ParticleSystem } from '../environment/particles.js';
 import { drawRipples } from '../environment/ripples.js';
 import { exportPNG } from '../export/png.js';
@@ -20,6 +21,8 @@ import { mountOutput } from '../ui/output.js';
 import { attachInputController } from '../ui/mobile-input.js';
 import { mountProjects } from '../ui/projects.js';
 import { mountShell } from '../ui/shell.js';
+import { beginPage, drawGuide } from '../render/stage.js';
+import { creation, isLetter, pageSize } from '../state/creative.js';
 import { mountEditor } from '../ui/editor.js';
 import { background, drawArtwork, drawVisitors } from '../render/artwork.js';
 import { mountStudioPanel } from '../ui/studio-panel.js';
@@ -90,7 +93,7 @@ export class GardenEngine {
         panelEl: this.shell.els.studio,
         theme,
         callbacks: {
-          onToggleOpen: () => this.editor.compact.matches ? this.editor.open() : this.setUI({ studioOpen: !this.ui.studioOpen }),
+          onToggleOpen: () => this.editor.compact.matches || creation(this.state) !== 'garden' ? this.editor.open() : this.setUI({ studioOpen: !this.ui.studioOpen }),
           onFontChange: f => this.upd({ fontId: f.id }),
           onSpeciesChange: species => this.upd({ species }),
           onParticleChange: particles => this.upd({ particles }),
@@ -169,7 +172,10 @@ export class GardenEngine {
 
   applyConfig(previous, event) {
     const c = this.state;
-    if (c.mode !== previous.mode) this.timeline = null;
+    if (c.mode !== previous.mode || creation(c) !== creation(previous)) this.timeline = null;
+    if (c.season !== previous.season) {
+      this.particles.setMode(c.season === 'spring' ? this.theme.particles : 'none');
+    }
     if (c.seed !== previous.seed) this.initSeeds();
     if (c.particles !== previous.particles || !c.liveText) this.particles.clear();
     if (c.fontId !== previous.fontId) {
@@ -184,6 +190,10 @@ export class GardenEngine {
     else this.updateUI();
     if (c.mode === 'type' && previous.mode !== 'type') this.resize();
     this.rebuild(event);
+    if (isLetter(c) && (!this.timeline || event?.restored || !isLetter(previous) ||
+        c.creative.pace !== previous.creative.pace || c.creative.order !== previous.creative.order ||
+        c.creative.occasion !== previous.creative.occasion)) this.replay();
+    if (creation(c) === 'art' && (!this.timeline || creation(previous) !== 'art')) this.seek(c.design.duration * 1000);
     if (!event?.restored) this.projects?.changed();
   }
 
@@ -211,6 +221,8 @@ export class GardenEngine {
     if (this.shell.els.pText.value !== state.text) this.shell.syncTextInput(state.text);
     const pal = this.pal();
     if (this.tabs) this.tabs.layer.hidden = this.state.mode !== 'type';
+    this.rootEl.classList.toggle('creative', creation(this.state) !== 'garden');
+    this.rootEl.classList.toggle('fixed-page', !!pageSize(this.state));
     this.shell.update({
       state,
       props: this.theme.defaultProps || {},
@@ -274,10 +286,11 @@ export class GardenEngine {
     const c = this.state;
     const key = generationKey(c);
     const poster = c.mode === 'poster';
+    const [width,height] = pageSize(c) || [this.W,this.H];
     if (!event.force && key === this.key &&
-        (poster || (this.scene.width === this.W && this.scene.height === this.H))) return;
+        (poster || (this.scene.width === width && this.scene.height === height))) return;
     const scene = generate(c, {
-      theme: this.theme, measureWidth: ch => this.mw(ch), width: this.W, height: this.H,
+      theme: this.theme, measureWidth: ch => this.mw(ch), width, height,
       prefix: (event.add || event.wither) && !c.design ? this.scene.letters : null
     });
     this.key = key;
@@ -388,6 +401,7 @@ export class GardenEngine {
       studioParticleMode: this.state.particles
     });
 
+    drawWeather(B, now, this.scene, this.state, this.theme);
     this.butterflies.updateAndDraw(B, now, st.C, {
       width: this.W,
       height: this.H,
@@ -415,6 +429,13 @@ export class GardenEngine {
     drawArtwork(createCanvasBackend(g, this.F, this.state.design?.weight), this.P, this.state, this.theme, pal, t);
   }
 
+  replay() {
+    if (!isLetter(this.state)) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.seek(reduced ? this.state.design.duration * 1000 : 0, !reduced);
+    if (reduced) this.cv.animate([{ opacity: .6 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' });
+  }
+
   seek(ms, playing = false) {
     this.timeline = { ms, playing, last: this.now() };
     this.frame();
@@ -431,6 +452,11 @@ export class GardenEngine {
       return;
     }
 
+    if (!this.timeline && creation(this.state) === 'art') this.timeline = { ms:this.state.design.duration * 1000, playing:false, last:now };
+    if (!this.timeline && isLetter(this.state)) {
+      this.replay();
+      return;
+    }
     if (this.timeline) {
       const line = this.timeline, d = this.state.design;
       const duration = d.duration * 1000;
@@ -442,8 +468,14 @@ export class GardenEngine {
         else { line.ms = duration; line.playing = false; }
       }
       this.g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      background(this.g, this.W, this.H, this.pal(), this.state);
+      this.g.save();
+      if (pageSize(this.state)) beginPage(this);
+      background(this.g, this.scene.width, this.scene.height, this.pal(), this.state);
       drawArtwork(createCanvasBackend(this.g, this.F, d.weight), this.scene, this.state, this.theme, this.pal(), line.ms);
+      if (creation(this.state) === 'art' && !this.presenting && !this.rootEl.classList.contains('focused')) {
+        drawGuide(this.g, this.scene, this.state.creative.guide);
+      }
+      this.g.restore();
       line.rendered = this.state;
       line.scene = this.scene;
       this.editor?.updateTime();
@@ -474,6 +506,11 @@ export class GardenEngine {
     const pal = this.pal();
     g.scale(scale, scale);
     background(g, width, height, pal, this.state);
+    if (creation(this.state) !== 'garden') {
+      drawArtwork(createCanvasBackend(g, this.F, this.state.design.weight), this.scene,
+        this.state, this.theme, pal, this.state.design.duration * 1000);
+      return canvas.toDataURL('image/png');
+    }
     const still = letters.map(l => ({
       ...l, x: l.tx, y: l.ty, birth: 0, tb: 0, cut: l.endEls ? 0 : null
     }));
@@ -486,6 +523,7 @@ export class GardenEngine {
   }
 
   savePNG() {
+    if (creation(this.state) !== 'garden') return this.output.quick('png');
     exportPNG(this.cv, () => this.timeline ? this.frame() : this.paint(this.now(), false), this.theme.pngName);
   }
 
@@ -572,6 +610,8 @@ export class GardenEngine {
         this.inp.focus({ preventScroll: true });
       }
       if (onCanvas) {
+        if (creation(this.state) === 'art') return;
+        if (isLetter(this.state)) { this.replay(); return; }
         this.timeline = null;
         this.butterflies.spawn(ev.clientX, ev.clientY, {
           width: this.W,

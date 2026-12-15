@@ -1,3 +1,4 @@
+import { creation, validPage } from '../state/creative.js';
 import { generate } from '../core/generate.js';
 import { measureGlyphWidth } from '../typography/layout.js';
 import { createCanvasBackend } from '../render/canvas-backend.js';
@@ -10,7 +11,7 @@ export const projectFile = config => new Blob([JSON.stringify(config,null,2)],{t
 
 export function checkOptions({format,width,height,fps,duration,quality}) {
   if (!['png','alpha','jpeg','svg',...motionFormats].includes(format)) throw Error('Unsupported format.');
-  if (![width,height].every(n => Number.isInteger(n) && n >= 16 && n <= 4096) || width * height > 12000000) {
+  if (!validPage(width,height)) {
     throw Error('Use 16–4096 pixels per side and up to 12 megapixels.');
   }
   if (!Number.isInteger(quality) || quality < 1 || quality > 100) throw Error('Choose a quality between 1 and 100.');
@@ -30,7 +31,8 @@ export async function renderFile(app, options, signal, progress = () => {}) {
   checkOptions(options);
   const theme = app.theme, font = app.currentFont(), pal = app.pal();
   const poster = config.mode === 'poster';
-  const time = poster ? (app.now() - app.pt0) : (app.timeline?.ms ?? 10000);
+  const time = poster ? (app.now() - app.pt0)
+    : creation(config) !== 'garden' ? config.design.duration * 1000 : (app.timeline?.ms ?? 10000);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;

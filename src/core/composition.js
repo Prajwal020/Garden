@@ -1,4 +1,6 @@
+import { reflowText, artworkDensity } from '../typography/reflow.js';
 import { generateV1 } from './generator-v1.js';
+import { creation } from '../state/creative.js';
 import { initialDesign } from '../state/design.js';
 
 function arrange(scene, text, d, measure) {
@@ -47,10 +49,14 @@ export function composeGarden(config, context) {
     leafyRange: growth.leafyRange.map(v => v * d.leaves / 100)
   };
   const theme = { ...context.theme, growth: adjusted };
-  const scene = generateV1({ ...config, liveText: config.liveText.replaceAll('\n', ' ') },
+  const kind = creation(config);
+  const {width,height,measureWidth} = context;
+  const density = kind === 'art' ? artworkDensity(config.density,width,height) : config.density;
+  const scene = generateV1({ ...config, density, liveText: config.liveText.replaceAll('\n', ' ') },
     { ...context, theme, prefix: null });
-  const text = config.mode === 'poster' ? config.text : config.liveText;
-  if (text.includes('\n') || ['size','spacing','leading','fit','align','x','y'].some(k => d[k] !== initialDesign[k])) {
+  const text = kind === 'garden' ? (config.mode === 'poster' ? config.text : config.liveText)
+    : reflowText(config.liveText,width,height,d,measureWidth);
+  if (kind !== 'garden' || text.includes('\n') || ['size','spacing','leading','fit','align','x','y'].some(k => d[k] !== initialDesign[k])) {
     arrange(scene, text, d, context.measureWidth);
   }
   const rad = d.angle * Math.PI / 180;
@@ -58,13 +64,18 @@ export function composeGarden(config, context) {
   const turn = ([x, y]) => [x * a - (y + 0.32) * b, x * b + (y + 0.32) * a - 0.32];
   const cx = scene.width * (0.5 + d.x / 100);
   const cy = scene.height * (0.5 + d.y / 100);
+  const content = kind === 'card' ? .34 : .46;
   let scale = 1;
   for (const l of scene.letters) {
     const include = (x, y, r) => {
       scale = Math.min(scale,
-        scene.width * .46 / (Math.abs(l.tx - cx + x * scene.S) + r * scene.S),
-        scene.height * .46 / (Math.abs(l.ty - cy + y * scene.S) + r * scene.S));
+        scene.width * content / (Math.abs(l.tx - cx + x * scene.S) + r * scene.S),
+        scene.height * content / (Math.abs(l.ty - cy + y * scene.S) + r * scene.S));
     };
+    if (kind !== 'garden' && l.ch !== ' ') {
+      include(-l.tw / scene.S / 2,-.8,.03);
+      include(l.tw / scene.S / 2,.2,.03);
+    }
     for (const e of [...l.els, ...(l.endEls || []), ...(l.tend || [])]) {
       if (e.t === 'stem') {
         e.pts = e.pts.map(turn);

@@ -1,3 +1,4 @@
+import { mountCreative } from './creative.js';
 import { fields, initialDesign } from '../state/design.js';
 import { defaultConfig, MAX_TEXT } from '../state/config.js';
 import { speciesRegistry } from '../core/registry.js';
@@ -73,6 +74,7 @@ export function mountEditor(engine) {
       <input type="range" aria-label="Playback position" min="0" step="1">
     </footer>`;
   document.body.append(panel);
+  const syncCreative = mountCreative(engine,panel);
   const q = sel => panel.querySelector(sel);
   const act = name => q('[data-edit="' + name + '"]');
   const message = text => { q('[role=status]').textContent = text; };
@@ -158,6 +160,7 @@ export function mountEditor(engine) {
     launch.hidden = s.mode !== 'type';
     if (s.mode !== 'type' && panel.open) close();
     if (!panel.open) return;
+    syncCreative();
     const values = { ...s, ...s.design, ...colors() };
     for (const el of controls) {
       const key = el.dataset.key, v = values[key];
@@ -177,6 +180,7 @@ export function mountEditor(engine) {
     if (compact.matches) panel.showModal();
     else panel.show();
     shell.els.app.classList.add('editing');
+    if (engine.timeline) engine.timeline.rendered = null;
     sync();
     initialState = engine.state;
     preview = null;
@@ -188,9 +192,10 @@ export function mountEditor(engine) {
     act('close').focus({ preventScroll: true });
   }
   function close() {
-    if (initialState === engine.state && engine.timeline === preview) engine.timeline = null;
+    if (initialState === engine.state && engine.timeline === preview && engine.state.creative.kind === 'garden') engine.timeline = null;
     panel.close();
     shell.els.app.classList.remove('editing');
+    if (engine.timeline) engine.timeline.rendered = null;
     (compact.matches ? shell.els.studioToggle : launch).focus({ preventScroll: true });
   }
   const exit = document.createElement('button');
@@ -225,7 +230,7 @@ export function mountEditor(engine) {
   act('close').onclick = close;
   act('export').onclick = () => engine.output.open();
   return {
-    compact, open, sync, updateTime, get visible() { return panel.open; },
+    compact, open, sync, updateTime, bounds: () => panel.getBoundingClientRect(), get visible() { return panel.open; },
     destroy() {
       window.removeEventListener('keydown',escape);
       compact.removeEventListener('change',resize);
