@@ -1,15 +1,25 @@
 import { spr, eo, jit, layerAt } from './math.js';
 import { speciesRegistry } from './registry.js';
 import { drawLeaf, drawPad, drawThorn, drawSpine, strokeRange } from '../botanicals/stems.js';
-import { warpPoint } from '../environment/wind.js';
+import { smooth, warpPoint } from '../environment/wind.js';
+import { drawFlower } from '../botanicals/flowers-v2.js';
+import { blade, shadeStem, succulent } from '../botanicals/foliage-v2.js';
+import { protectType } from '../render/ink.js';
+
+function movement(scene, e, f, amp, rotAmp) {
+  if (scene.genVersion !== 2) return jit(e.id,f,amp,rotAmp);
+  // Let attached points share the wind displacement. Keep a little hand-drawn rotation.
+  return [0,0,amp ? rotAmp*Math.sin(f*.52 + e.id)*Math.min(1,amp) : 0];
+}
 
 function drawStem(B, e, l, age, kk, scene, now, f, amp, layer, frO) {
   const S = scene.S;
-  const fr = frO != null ? frO : eo((age - e.d0) / e.dur) * kk;
+  const ease = scene.genVersion === 2 ? smooth : eo;
+  const fr = frO != null ? frO : ease((age - e.d0) / e.dur) * kk;
   if (fr <= 0) return;
   const theme = scene.theme;
   const rotAmp = theme.boil.rotAmp ?? 0.035;
-  const j = jit(e.id, f, amp, rotAmp);
+  const j = movement(scene,e,f,amp,rotAmp);
   const P = e.pts.map(p => warpPoint(scene, l, l.x + p[0] * S + j[0], l.y + p[1] * S + j[1], now));
   const stemCfg = theme.stem;
   const sw = S * (stemCfg.width ?? 0.022) * (e.w || 1);
@@ -18,6 +28,10 @@ function drawStem(B, e, l, age, kk, scene, now, f, amp, layer, frO) {
     if (sg.layer !== layer) continue;
     const b = Math.min(sg.u1, fr);
     if (b <= sg.u0) continue;
+    if (scene.genVersion === 2) {
+      shadeStem(B,P,sg.u0,b,sw,e,scene,layer);
+      continue;
+    }
     strokeRange(B, P, sg.u0, b, scene.C.blue, sw);
     if (stemCfg.veinRatio && sw > 4) {
       strokeRange(B, P, sg.u0, b, scene.C.vein, Math.max(0.8, sw * stemCfg.veinRatio));
@@ -43,9 +57,19 @@ function drawElement(B, e, l, age, kk, scene, now, f, amp, opts) {
   const S = scene.S;
   const theme = scene.theme;
   const rotAmp = theme.boil.rotAmp ?? 0.035;
-  const j = jit(e.id, f, amp, rotAmp);
+  const j = movement(scene,e,f,amp,rotAmp);
   const wx = (x, y) => warpPoint(scene, l, l.x + x * S + j[0], l.y + y * S + j[1], now);
   const rw = scene.rotw ? scene.rotw(e) : 0;
+
+  if (scene.genVersion === 2 && ['leaf','pad','padCactus','agave'].includes(e.t)) {
+    const scale = smooth((age-e.d0)/440)*kk*S;
+    if (scale <= 0) return;
+    const [x,y] = wx(e.x,e.y);
+    if (e.t === 'leaf') blade(B,x,y,e.a+j[2]+rw,e.L*scale,e,scene.C,theme.leafOpts.hwFactor ?? .21);
+    else if (e.t === 'pad') drawPad(B,x,y,e.a+j[2],e.R*scale,e.rot+rw*.4,scene.C);
+    else succulent(B,x,y,e.R*scale,e.rot+j[2]+rw*.3,e,scene.C);
+    return;
+  }
 
   if (e.t === 'leaf') {
     const sc = spr((age - e.d0) / 1000, theme.leafOpts.damping ?? 7, theme.leafOpts.frequency ?? 15) * kk;
@@ -86,6 +110,9 @@ function drawElement(B, e, l, age, kk, scene, now, f, amp, opts) {
     opts.perch.push({ id: e.id, x: p[0], y: p[1], R: e.R * S * kk });
   }
   const leanMul = theme.stem.style === 'desert' ? 0.18 : 0.22;
+  if (scene.genVersion === 2 && drawFlower(B,{
+    x:p[0], y:p[1], R:e.R*S*kk, rot:e.rot+j[2]+rw+(tl ? tl[0]*leanMul : 0), e, age:a, tl
+  },scene.C)) return;
   // Spread petals around the bloom's own centre, keeping the stem anchored.
   const shape = e.spread ? points => points.map(([x, y]) => [p[0] + (x - p[0]) * e.spread, y]) : null;
   sp.draw(
@@ -105,6 +132,8 @@ function drawElement(B, e, l, age, kk, scene, now, f, amp, opts) {
 export function renderScene(scene, t, B, opts = {}) {
   const S = scene.S;
   const L = scene.letters;
+  const target = B;
+  B = protectType(B,scene,scene.C);
   const act = L.filter(l => !l.dead);
   const sp = scene.speed || 1;
   const theme = scene.theme;
@@ -116,9 +145,11 @@ export function renderScene(scene, t, B, opts = {}) {
 
   const boilCfg = theme.boil;
   const boilActive = typeof scene.boil === 'number' ? scene.boil > 0 : !!scene.boil;
-  const f = boilActive ? Math.floor(t / boilCfg.stepMs) : 0;
+  const tick = scene.period ? 2*Math.sin(t/scene.period*Math.PI*2) : t / boilCfg.stepMs;
+  const f = boilActive ? (scene.genVersion === 2 ? tick : Math.floor(tick)) : 0;
   const amp = boilActive ? boilCfg.computeAmp(S, scene.boil) : 0;
-  const kd = l => (l.dead ? 1 - eo((t - l.dead) / scene.wither) : 1);
+  const wither = scene.genVersion === 2 ? smooth : eo;
+  const kd = l => (l.dead ? 1 - wither((t - l.dead) / scene.wither) : 1);
 
   const drawLayer = layer => {
     for (const l of L) {
@@ -151,6 +182,7 @@ export function renderScene(scene, t, B, opts = {}) {
     if (l.ch !== ' ' && (scene.textAll || !l.dead)) B.text(l.ch, l.x, l.y, S, scene.C.text);
   }
   drawLayer(1);
+  if (B !== target) B.finishType();
 }
 
 /**
@@ -163,6 +195,8 @@ export function renderPosterFrame(poster, t, B, { pal, props, theme, posterFly, 
   const st = {
     letters: L,
     S: poster.S,
+    ...(props.genVersion === 2 ? { genVersion: 2, seed: props.seed, period: poster.T,
+      sway: props.sway, design: props.design } : {}),
     C: pal.C,
     theme,
     boil: props.boil ?? (theme.isStudio ? 1 : true),

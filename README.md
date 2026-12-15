@@ -26,6 +26,12 @@ See [Architecture](docs/ARCHITECTURE.md) and [Adding a species](docs/ADDING_A_SP
 - **Click** anywhere on the canvas to invite a butterfly; **double-click** to plant a bloom
 - Switch to **Poster** in the top-right to edit words, pick a `1080 × 1080` motion preset, and export video or PNG frame loops
 
+## Botanical preview
+
+Under **Projects → Botanical style**, choose **V2 · Preview** to try the new plants with your current text, seed and palette. Choose **V1 · Original** or undo to switch back. New gardens and existing V1 projects keep their original style. Saves and links remember your choice.
+
+[Compare the two versions in all seven editions](docs/previews/phase-6/)
+
 ## Studio editor
 
 Use **Edit** beside Studio on desktop or tap **Studio** on a phone. Expand Text, Plants, Environment, Motion, Colour or Output. Type line breaks in the text box. The canvas still uses Enter to clear. Each ↺ restores a setting. Weight thickens the original bold letterforms. Auto-fit limits size to the available space. Use multiple lines to see line height.

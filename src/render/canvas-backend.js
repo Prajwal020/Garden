@@ -23,6 +23,15 @@ export function createCanvasBackend(g, fontGetter, weight = 700) {
       g.fillStyle = col;
       g.fillRect(x, y, w, h);
     },
+    outline(ch, x, y, S, col, width) {
+      g.font = `700 ${S}px ${fontCss()}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'alphabetic';
+      g.strokeStyle = col;
+      g.lineJoin = 'round';
+      g.lineWidth = width + S * (weight - 700) / 5500;
+      g.strokeText(ch,x,y);
+    },
     text(ch, x, y, S, col) {
       g.font = `700 ${S}px ${fontCss()}`;
       g.textAlign = 'center';

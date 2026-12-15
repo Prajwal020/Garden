@@ -66,7 +66,7 @@ function slider(value, min, max) {
 export function validateConfig(value, theme) {
   check(object(value), 'format');
   if (value.schemaVersion !== SCHEMA_VERSION) throw new ProjectError('Unsupported project version.');
-  if (value.genVersion !== 1) throw new ProjectError('Unsupported generator version.');
+  if (![1, 2].includes(value.genVersion)) throw new ProjectError('Unsupported generator version.');
   if (value.edition !== theme.id) throw new ProjectError('Open this project in its original garden edition.');
   const base = defaults(theme);
   const keys = Object.keys(base);
@@ -124,6 +124,9 @@ export function validateConfig(value, theme) {
 // The schema 1 compatibility format has a single text field and implies generator 1.
 export function migrateConfig(value, theme) {
   check(object(value) && Number.isInteger(value.schemaVersion), 'format');
+  if (value.schemaVersion < 4 && (value.genVersion ?? 1) !== 1) {
+    throw new ProjectError('Unsupported generator version.');
+  }
   if (value.schemaVersion === 1) {
     check(!Object.hasOwn(value, 'liveText'), 'version 1 fields');
     value = { genVersion: 1, ...value, schemaVersion: 2, liveText: value.text };

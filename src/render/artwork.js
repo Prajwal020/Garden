@@ -1,3 +1,4 @@
+import { protectType } from './ink.js';
 import { drawWeather } from '../environment/seasons.js';
 import { drawCard } from './card.js';
 import { creation, isLetter } from '../state/creative.js';
@@ -77,6 +78,7 @@ export function drawVisitors(B, t, scene, config, theme, C) {
 // position easing, cursor, or previous frames enter playback or file exports.
 export function drawArtwork(B, scene, config, theme, pal, t) {
   const d = config.design;
+  B = protectType(B,config,pal.C);
   const drawUnderlay = theme.ripples ? drawRipples : null;
   if (config.mode === 'poster') {
     renderPosterFrame(scene, t, B, { pal, props: config, theme, drawUnderlay,
@@ -92,7 +94,7 @@ export function drawArtwork(B, scene, config, theme, pal, t) {
       return { ...l, x: l.tx, y: l.ty, birth, tb: birth, cut: l.endEls ? birth + step : null };
     });
     const speed = reveal?.speed ?? (d?.speed ?? 100) / 100;
-    renderScene({ letters, S: scene.S, C: pal.C, theme, live: true,
+    renderScene({ letters, genVersion:config.genVersion, seed:config.seed, S: scene.S, C: pal.C, theme, live: true,
       speed, sway: config.sway, design: d,
       boil: config.boil, recoil: theme.defaultProps?.recoil ?? 20
     }, t, B, { drawUnderlay });
@@ -100,4 +102,5 @@ export function drawArtwork(B, scene, config, theme, pal, t) {
   drawVisitors(B, t, scene, config, theme, pal.C);
   drawWeather(B, t, scene, config, theme);
   if (creation(config) === 'card') drawCard(B,scene,config.creative,pal.C);
+  B.finishType?.();
 }

@@ -6,8 +6,8 @@ The root HTML files are the public URLs. Each loads an entry in `src/entries/` a
 
 1. `ui/mobile-input.js` translates keyboard, composition and hidden-input edits into operations on the active letters. `ui/shell.js` and `ui/studio-panel.js` bind controls.
 2. `app/engine.js` owns the live session, clock, random streams, font cache, canvas sizes and event listeners. The theme supplies fonts, palettes, growth rules, motion constants and planting choices.
-3. `core/generate.js` dispatches by generator version. The v1 generator in `core/generator-v1.js` derives plants and word endings from the text and seed. The Type stream advances in text order. Ambient motion and regrowth use separate streams. The engine reuses unchanged plant geometry on single-character edits. `typography/layout.js` measures glyph advances and fits lines.
-4. `renderScene` draws rear stems and blooms, the text, then foreground growth. Species in `botanicals/` receive a backend, position, radius, angle, age, element parameters and palette. Canvas and SVG share the paths in `render/path.js`.
+3. `core/generate.js` dispatches by generator version. The v1 generator in `core/generator-v1.js` derives plants and word endings from the text and seed. The Type stream advances in text order. Ambient motion and regrowth use separate streams. The v1 Type path can reuse unchanged plant geometry on single-character edits. `typography/layout.js` measures glyph advances and fits lines.
+4. In v1, `renderScene` draws rear stems and blooms, the text, then foreground growth. Species in `botanicals/` receive a backend, position, radius, angle, age, element parameters and palette. Canvas and SVG share the paths in `render/path.js`.
 5. The live engine advances layout easing, pointer lean, particles, visitors and temporary blooms. These interactive effects have history. Only the generator and explicit-time Poster path can be replayed independently of live input.
 
 ## Config and reproducibility
@@ -19,6 +19,14 @@ Schema versions 2 through 4 use `liveText` for Type and `text` for Poster. The s
 The generation key includes edition, generator version, seed, mode, active text, font, species, density and the active Poster preset. Palette, sway, boil and particle controls affect drawing without rebuilding geometry. Viewport changes in Type and new font metrics invalidate the fitted scene. The scene hash rounds numeric values to four decimal places and excludes the seed itself. Compare hashes with the same font metrics and dimensions. Use visual comparison across engines.
 
 The v1 geometry fixtures in `tests/unit/state.test.js` use fixed glyph widths. Future artistic changes require a new generator version and a new dispatch branch. Preserve the v1 path, including the theme constants, layout, species and drawing functions it depends on.
+
+## Botanical preview
+
+New projects default to `genVersion: 1`. Schema 4 accepts an explicit version 2. Earlier schemas can only describe v1. In v2, `core/generator-v2.js` starts from fresh v1 layout and branch geometry. It accepts candidate positions against a page-wide grid of variable-radius exclusion disks in em units. Flower heads have first choice, followed by leaves at nodes along the parent stem. Cactus joints stay connected. A wider canvas or a different line break can change which neighbours compete for space. V2 therefore skips cached v1 letter prefixes.
+
+The v2 drawing functions in `botanicals/` use the same vector drawing commands as v1. Seeded variation controls curvature, angle and shading. The shared wind field in `environment/wind.js` moves nearby points together. Poster motion samples a closed path through the field.
+
+`render/ink.js` draws a protective contour after the plants and visitors, then paints the lettering over it. It uses the palette ground when the ink-to-ground contrast is at least 4.5:1. Otherwise it chooses whichever of black and white gives higher relative luminance contrast. The threshold applies to the opaque colours. Raster antialiasing at the glyph boundary produces intermediate shades.
 
 ## Studio composition and playback
 

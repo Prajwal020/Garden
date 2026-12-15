@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 6 — Botanical preview
+
+- Added an opt-in V2 style under Projects in all seven editions. New sessions and older projects keep V1. A saved project or shared link preserves the selected version.
+- Added seeded Poisson-disk placement around type, curved side shoots, shaded leaves, species-specific petals, coherent wind and eased growth and withering.
+- Added a minimum 4.5:1 contrast ratio between the glyph fill and its protective outline in Canvas and SVG.
+- Saved [paired contact sheets and motion comparisons](docs/previews/phase-6/). The default remains V1 pending visual review.
+
 ## Phase 5 — Creative modes
 
 - Added Living Letters with editable occasion templates, timed reveals, tap-to-replay links and a reduced-motion fade. Greeting cards reuse the same messages and add three frames and four print sizes.

@@ -1,4 +1,5 @@
 import { mulberry32 } from '../core/rng.js';
+import { drawFlower } from '../botanicals/flowers-v2.js';
 import { eo } from '../core/math.js';
 import { speciesRegistry } from '../core/registry.js';
 
@@ -39,7 +40,7 @@ export class Planting {
     if (this.blooms.length > 14) this.blooms.shift();
   }
 
-  draw(B, g, time, width, height, S, colors) {
+  draw(B, g, time, width, height, S, colors, genVersion) {
     if (!this.blooms.length) return;
     this.blooms = this.blooms.filter(b => time - b.now < 60000);
     g.save();
@@ -47,10 +48,15 @@ export class Planting {
       const age = time - b.now;
       const fade = eo((age - 57800) / 2200);
       g.globalAlpha = 1 - fade;
-      speciesRegistry.get(b.kind).draw(B, {
+      const flower = {
         x: b.x * width, y: b.y * height + fade * S * 0.3,
         R: S * 0.24 * (1 - 0.35 * fade), rot: b.rot + fade * 0.6, e: b.e, age, tl: null
-      }, colors, !!this.theme.compact);
+      };
+      if (genVersion === 2) {
+        flower.e = { ...b.e, t:b.kind, tilt:.92, tone:Math.sin(b.e.ph1)*.35, curl:Math.cos(b.e.ph2) };
+        if (drawFlower(B,flower,colors)) continue;
+      }
+      speciesRegistry.get(b.kind).draw(B, flower, colors, !!this.theme.compact);
     }
     g.restore();
   }

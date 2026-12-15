@@ -3,10 +3,16 @@ import { hashStr } from './rng.js';
 import { creation } from '../state/creative.js';
 import { geometryKeys, initialDesign } from '../state/design.js';
 import { composeGarden } from './composition.js';
+import { growCanopy } from './generator-v2.js';
 import { generateV1 } from './generator-v1.js';
 
 // Keep generator selection explicit. Never reinterpret a future project as v1.
 export function generate(config, context) {
+  if (config.genVersion === 2) {
+    // Reuse the edition's layout and stem scaffold, never an already decorated prefix.
+    const base = generate({ ...config, genVersion: 1 }, { ...context, prefix: null });
+    return growCanopy(base, config, context.theme);
+  }
   if (config.genVersion === 1) {
     if (config.design && (creation(config) !== 'garden' || config.liveText.includes('\n') || geometryKeys.some(k => config.design[k] !== initialDesign[k]))) {
       return composeGarden(config, context);

@@ -186,14 +186,21 @@ html[data-touch] [data-tg="app"] {
 .projects [role="status"] { color: #e7cea3; margin-top: 12px; }
 .projects form { flex: 1; margin: 18px 0 10px; }
 .projects label { display: block; margin-bottom: 6px; }
-.projects #garden-season {
-  margin: 14px 0 0 12px;
+.projects .project-style {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.projects .project-style select {
   min-height: 44px;
   max-width: 100%;
   background: #0c0e10;
   font-size: 16px;
 }
-.projects input, .projects button, .projects :where(#garden-season) {
+.projects input, .projects button, .projects :where(.project-style select) {
   min-height: 40px;
   border: 1px solid #555954;
   color: inherit;

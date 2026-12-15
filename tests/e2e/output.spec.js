@@ -157,3 +157,28 @@ test('damaged links leave the original garden editable', async ({page}) => {
   await page.keyboard.type('x');
   expect(await page.evaluate(()=>window.__tg.state.liveText)).toBe('studiox');
 });
+
+test('v2 has matching PNG and SVG contours even with identical text and ground colours', async ({page,browserName}) => {
+  await visit(page);
+  await button(page,'Projects').click();
+  await page.locator('#garden-version').selectOption('2');
+  await page.evaluate(() => {
+    const app = window.__tg;
+    app.upd({liveText:'bloom', customColors:{bg:'#eeeeee',text:'#eeeeee',red:'#b34234',
+      blue:'#224d32',line:'#feead5',accent:'#e09936'}});
+  });
+  await open(page);
+  await field(page,'width').fill('480');
+  await field(page,'height').fill('320');
+  const png = await decode(page,await download(page,'png'),'png');
+  const file = await download(page,'svg');
+  const svg = await readFile(file,'utf8');
+  expect(svg.match(/<text [^>]*stroke="#000000"/g)).toHaveLength(5);
+  expect(svg).not.toMatch(/NaN|Infinity/);
+  const vector = await decode(page,file,'svg+xml');
+  if (browserName === 'chromium') {
+    const diff = diffPngBuffers(Buffer.from(png.png,'base64'),Buffer.from(vector.png,'base64'),16);
+    expect(diff.diffPct).toBeLessThan(1);
+  }
+  expect(JSON.parse(await readFile(await download(page,'json'),'utf8')).genVersion).toBe(2);
+});

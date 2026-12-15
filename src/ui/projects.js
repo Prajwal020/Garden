@@ -25,6 +25,12 @@ export function mountProjects(engine) {
       <button data-action="redo" title="Ctrl or Cmd + Shift + Z">Redo</button>
       <button data-action="reset">Reset to defaults</button>
     </div>
+    <label class="project-style">Botanical style
+      <select id="garden-version">
+        <option value="1">V1 · Original</option>
+        <option value="2">V2 · Preview</option>
+      </select>
+    </label>
     <form>
       <label for="project-name">Save a snapshot</label>
       <div class="project-tools">
@@ -52,9 +58,15 @@ export function mountProjects(engine) {
   const file = find('[type=file]');
   const status = find('[role=status]');
   const nameInput = find('#project-name');
+  const version = find('#garden-version');
+  version.onchange = () => {
+    engine.upd({ genVersion: Number(version.value) });
+    close();
+  };
   const seasons = engine.theme.seasons;
   if (seasons) {
     const label = document.createElement('label');
+    label.className = 'project-style';
     label.textContent = 'Season';
     const select = document.createElement('select');
     select.id = 'garden-season';
@@ -84,6 +96,7 @@ export function mountProjects(engine) {
   }
 
   function update() {
+    version.value = engine.state.genVersion;
     if (seasons) find('#garden-season').value = engine.state.season;
     action('undo').disabled = !engine.history.past.length;
     action('redo').disabled = !engine.history.future.length;

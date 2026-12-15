@@ -21,6 +21,7 @@ import { mountOutput } from '../ui/output.js';
 import { attachInputController } from '../ui/mobile-input.js';
 import { mountProjects } from '../ui/projects.js';
 import { mountShell } from '../ui/shell.js';
+import { protectType } from '../render/ink.js';
 import { beginPage, drawGuide } from '../render/stage.js';
 import { creation, isLetter, pageSize } from '../state/creative.js';
 import { mountEditor } from '../ui/editor.js';
@@ -358,6 +359,8 @@ export class GardenEngine {
 
   mainState() {
     return {
+      genVersion: this.state.genVersion,
+      seed: this.state.seed,
       letters: this.letters,
       S: this.Sd,
       C: this.pal().C,
@@ -380,7 +383,7 @@ export class GardenEngine {
     g.setTransform(d, 0, 0, d, 0, 0);
     background(g, this.W, this.H, pal, this.state);
 
-    const B = createCanvasBackend(g, this.F, this.state.design?.weight);
+    const B = protectType(createCanvasBackend(g, this.F, this.state.design?.weight), this.state, pal.C);
     const st = this.mainState();
     const pointerPos = this.mx != null ? [this.mx, this.my] : null;
     const dt = this._frameDt ?? 16;
@@ -409,7 +412,7 @@ export class GardenEngine {
     });
 
     if (caret) {
-      this.planting.draw(B, g, now, this.W, this.H, this.Sd, st.C);
+      this.planting.draw(B, g, now, this.W, this.H, this.Sd, st.C, st.genVersion);
       const S = this.Sd;
       const on = now - this.lastKey < 500 || Math.floor(now / 530) % 2 === 0;
       const hf = eo((now - this.t0) / 600);
@@ -419,6 +422,7 @@ export class GardenEngine {
         B.rect(this.cx - wCaret / 2, this.cy - hCaret / 2, wCaret, hCaret, st.C.text);
       }
     }
+    B.finishType?.();
   }
 
   posterDraw(g, t) {
@@ -506,9 +510,9 @@ export class GardenEngine {
     const pal = this.pal();
     g.scale(scale, scale);
     background(g, width, height, pal, this.state);
-    if (creation(this.state) !== 'garden') {
-      drawArtwork(createCanvasBackend(g, this.F, this.state.design.weight), this.scene,
-        this.state, this.theme, pal, this.state.design.duration * 1000);
+    if (creation(this.state) !== 'garden' || this.state.genVersion === 2) {
+      drawArtwork(createCanvasBackend(g, this.F, this.state.design?.weight), this.scene,
+        this.state, this.theme, pal, (this.state.design?.duration ?? 8) * 1000);
       return canvas.toDataURL('image/png');
     }
     const still = letters.map(l => ({

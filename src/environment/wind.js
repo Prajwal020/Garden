@@ -1,3 +1,26 @@
+import { h } from '../core/rng.js';
+
+export function smooth(t) {
+  const u = Math.max(0,Math.min(1,t));
+  return u*u*(3-2*u);
+}
+
+// A travelling field of smoothly interpolated gusts shared by neighbouring
+// leaves and their parent stems. A poster follows a closed path in the field.
+function breeze(q) {
+  const i = Math.floor(q);
+  return 2*(h(i) + (h(i+1)-h(i))*smooth(q-i))-1;
+}
+
+export function windOffset(scene, x, y, t) {
+  const scale = scene.S;
+  const q = x/scale*.82 + y/scale*.27 + ((scene.seed ?? 0) % 8191);
+  const phase = scene.period ? t / scene.period * Math.PI*2 : t/1000 * ((scene.design?.windSpeed ?? 100)/100);
+  const wave = scene.period ? Math.sin(phase) : phase;
+  const slow = scene.period ? Math.cos(phase) : phase*.63;
+  return breeze(q - wave)*.73 + breeze(q*1.83 - slow + 13)*.27;
+}
+
 /** Updates per-letter cursor lean state from current pointer coordinates. */
 export function updateLetterLeans(letters, nearest, S, theme) {
   const reachMul = theme.faceTurn.reachMul ?? 3.2;
@@ -44,7 +67,15 @@ export function warpPoint(scene, l, x, y, now) {
   }
 
   const swayMul = scene.sway;
-  if (swayMul && theme.sway && now != null) {
+  if (scene.genVersion === 2) {
+    const amount = theme.sway ? Number(swayMul ?? 1) : .65;
+    const reach = Math.min(1.8,Math.abs(l.y - .25*S - y)/S);
+    const angle = (scene.design?.wind || 0)*Math.PI/180;
+    const gain = theme.stem.style === 'desert' ? .014 : .053;
+    const drift = windOffset(scene,x,y,now)*gain*amount*reach*S;
+    x += drift*Math.cos(angle);
+    y += drift*Math.sin(angle);
+  } else if (swayMul && theme.sway && now != null) {
     const sw = theme.sway;
     const mul = typeof swayMul === 'number' ? swayMul : 1;
     const hh = Math.max(0, (l.y - y) / S);

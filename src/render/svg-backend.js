@@ -27,6 +27,10 @@ export function createSvgBackend(width, height, bg, svgFontFamily, options = {})
     rect(x, y, w, h, col) {
       parts.push(`<rect x="${round(x)}" y="${round(y)}" width="${round(w)}" height="${round(h)}" fill="${col}"/>`);
     },
+    outline(ch, x, y, S, col, width) {
+      const w = width + S * ((options.weight ?? 700) - 700) / 5500;
+      parts.push(`<text x="${round(x)}" y="${round(y)}" text-anchor="middle" font-family="${esc(svgFontFamily)}" font-weight="700" font-size="${round(S)}" fill="none" stroke="${col}" stroke-width="${round(w)}" stroke-linejoin="round">${esc(ch)}</text>`);
+    },
     text(ch, x, y, S, col) {
       const bold = options.weight > 700 ? ` stroke="${col}" stroke-width="${round(S*(options.weight-700)/5500)}" stroke-linejoin="round"` : '';
       parts.push(
