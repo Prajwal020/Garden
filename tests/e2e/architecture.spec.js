@@ -88,6 +88,8 @@ test('registered clover draws through Studio generation and both backends', asyn
   await installFontRoutes(page);
   await installVirtualClock(page, 2500);
   await page.goto(process.env.PW_BASE_URL + '/studio.html');
+  // With a paused clock, a frame requested before the font loads is skipped.
+  await page.waitForFunction(() => window.__tg.fontReady);
   const result = await page.evaluate(async () => {
     const { speciesRegistry } = await import('/src/core/registry.js');
     const { createSvgBackend } = await import('/src/render/svg-backend.js');

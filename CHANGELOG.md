@@ -1,5 +1,10 @@
 # Changelog
 
+## Phase 7 follow-up — V2 preview performance
+
+- Reused fully open V2 flowers in Low and Balanced live previews. Cursor movement and wind still move each bloom. High, Ultra and the export dialog keep drawing the complete paths.
+- Reused leaf and stem coordinates, batched wind calculations and corrected the profiler's allocation totals. [V2 measurements and limitations](docs/PERFORMANCE.md) cover all eight pages.
+
 ## Studio editor
 
 - Replaced the two Studio menus with one Edit button on desktop and mobile. Sample text is in Text and Regrow garden is in Plants.

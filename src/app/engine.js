@@ -399,8 +399,8 @@ export class GardenEngine {
       if (caret) this.planting.draw(B,g,now,this.W,this.H,this.St,pal.C,this.state.genVersion,true);
       return;
     }
-    if (quality.detail > 1 && this.state.genVersion === 1 && Math.abs(this.Sd-this.St) < .001) {
-      B.motifs = this.motifs ??= createMotifs(g,quality);
+    if (quality.detail > 1 && Math.abs(this.Sd-this.St) < .001) {
+      B.motifs = this.motifs ??= createMotifs(g,quality,this.state.genVersion);
     }
     const st = this.mainState();
     const pointerPos = this.mx != null ? [this.mx, this.my] : null;

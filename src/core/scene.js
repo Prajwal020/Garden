@@ -1,7 +1,7 @@
 import { spr, eo, jit, layerAt } from './math.js';
 import { speciesRegistry } from './registry.js';
 import { drawLeaf, drawPad, drawThorn, drawSpine, strokeRange } from '../botanicals/stems.js';
-import { smooth, warpPoint } from '../environment/wind.js';
+import { smooth, warpPath } from '../environment/wind.js';
 import { drawFlower } from '../botanicals/flowers-v2.js';
 import { blade, shadeStem, succulent } from '../botanicals/foliage-v2.js';
 import { protectType } from '../render/ink.js';
@@ -13,7 +13,7 @@ function movement(scene, e, f, amp, rotAmp) {
 }
 
 const stemPoints = new WeakMap();
-const anchor = [0,0];
+const anchor = [[0,0]];
 
 function drawStem(B, e, l, age, kk, scene, now, f, amp, layer, frO) {
   const S = scene.S;
@@ -21,8 +21,6 @@ function drawStem(B, e, l, age, kk, scene, now, f, amp, layer, frO) {
   const fr = frO != null ? frO : ease((age - e.d0) / e.dur) * kk;
   if (fr <= 0) return;
   const theme = scene.theme;
-  const rotAmp = theme.boil.rotAmp ?? 0.035;
-  const j = movement(scene,e,f,amp,rotAmp);
   let P = stemPoints.get(e);
   if (!P) {
     P = e.pts.map(() => [0,0]);
@@ -30,10 +28,9 @@ function drawStem(B, e, l, age, kk, scene, now, f, amp, layer, frO) {
   }
   // Layer 0 always runs first, including for stems wholly in front of the type.
   if (layer === 0) {
-    for (let i=0; i<P.length; i++) {
-      const p = e.pts[i];
-      P[i] = warpPoint(scene, l, l.x+p[0]*S+j[0], l.y+p[1]*S+j[1], now, P[i]);
-    }
+    // V2 stem displacement comes entirely from the shared wind field.
+    const j = scene.genVersion === 2 ? null : jit(e.id,f,amp,theme.boil.rotAmp);
+    warpPath(scene,l,e,now,j,P);
   }
   const stemCfg = theme.stem;
   const sw = S * (stemCfg.width ?? 0.022) * (e.w || 1);
@@ -72,13 +69,13 @@ function drawElement(B, e, l, age, kk, scene, now, f, amp, opts) {
   const theme = scene.theme;
   const rotAmp = theme.boil.rotAmp ?? 0.035;
   const j = movement(scene,e,f,amp,rotAmp);
-  const wx = (x, y) => warpPoint(scene, l, l.x + x * S + j[0], l.y + y * S + j[1], now, B.immediate ? anchor : undefined);
+  const position = () => warpPath(scene,l,e,now,j,B.immediate ? anchor : [[0,0]])[0];
   const rw = scene.rotw ? scene.rotw(e) : 0;
 
   if (scene.genVersion === 2 && ['leaf','pad','padCactus','agave'].includes(e.t)) {
     const scale = smooth((age-e.d0)/440)*kk*S;
     if (scale <= 0) return;
-    const [x,y] = wx(e.x,e.y);
+    const [x,y] = position();
     if (e.t === 'leaf') blade(B,x,y,e.a+j[2]+rw,e.L*scale,e,scene.C,theme.leafOpts.hwFactor ?? .21);
     else if (e.t === 'pad') drawPad(B,x,y,e.a+j[2],e.R*scale,e.rot+rw*.4,scene.C);
     else succulent(B,x,y,e.R*scale,e.rot+j[2]+rw*.3,e,scene.C);
@@ -88,7 +85,7 @@ function drawElement(B, e, l, age, kk, scene, now, f, amp, opts) {
   if (e.t === 'leaf') {
     const sc = spr((age - e.d0) / 1000, theme.leafOpts.damping ?? 7, theme.leafOpts.frequency ?? 15) * kk;
     if (sc <= 0) return;
-    const p = wx(e.x, e.y);
+    const p = position();
     if (B.motifs && kk === 1 && age-e.d0 >= B.motifs.settled) {
       if (B.motifs.stamp(e,p[0],p[1],e.a+j[2]+rw,e.L*S*1.15, pen =>
         drawLeaf(pen,0,0,0,e.L*S,e.bend,e.foliage ? {...scene.C,blue:e.foliage} : scene.C,theme.leafOpts))) return;
@@ -100,7 +97,7 @@ function drawElement(B, e, l, age, kk, scene, now, f, amp, opts) {
   if (e.t === 'pad') {
     const sc = spr((age - e.d0) / 1000, 6.5, 13) * kk;
     if (sc <= 0) return;
-    const p = wx(e.x, e.y);
+    const p = position();
     if (B.motifs && kk === 1 && age-e.d0 >= B.motifs.settled &&
         B.motifs.stamp(e,p[0],p[1],j[2],e.R*S*1.7,pen => drawPad(pen,0,0,e.a,e.R*S,e.rot,scene.C))) return;
     drawPad(B, p[0], p[1], e.a + j[2], e.R * S * sc, e.rot + rw * 0.4, scene.C);
@@ -110,7 +107,7 @@ function drawElement(B, e, l, age, kk, scene, now, f, amp, opts) {
   const a = age - e.d0;
   const perchAge = theme.stem.style === 'desert' ? 650 : 700;
   if (a < 0 || kk <= 0.001) return;
-  const p = wx(e.x, e.y);
+  const p = position();
 
   if (e.t === 'padCactus') {
     const sp = speciesRegistry.get('padCactus');
@@ -132,7 +129,7 @@ function drawElement(B, e, l, age, kk, scene, now, f, amp, opts) {
   const leanMul = theme.stem.style === 'desert' ? 0.18 : 0.22;
   if (scene.genVersion === 2 && drawFlower(B,{
     x:p[0], y:p[1], R:e.R*S*kk, rot:e.rot+j[2]+rw+(tl ? tl[0]*leanMul : 0), e, age:a, tl
-  },scene.C)) return;
+  },scene.C,kk === 1)) return;
   if (B.motifs && a >= B.motifs.settled && kk === 1 && !e.spread &&
       (!tl || (tl[0] === 0 && tl[1] === 0))) {
     if (B.motifs.stamp(e,p[0],p[1],e.rot+j[2]+rw,e.R*S*2,pen => sp.draw(pen,

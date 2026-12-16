@@ -16,8 +16,19 @@ export function emitPath(c, p, closed, detail = 1) {
   } else c.lineTo(last[0],last[1]);
 }
 
-const segment = [];
+// Canvas consumes a path synchronously. Recording backends need independent
+// paths because their callers may keep references to the submitted points.
+export const points = n => Array.from({length:n}, () => [0,0]);
+const segments = [];
 const firstPoint = [0,0], lastPoint = [0,0];
+
+function interpolate(P, t, out) {
+  const i = Math.min(P.length - 2, Math.floor(t));
+  const f = t - i;
+  out[0] = P[i][0] + (P[i+1][0]-P[i][0])*f;
+  out[1] = P[i][1] + (P[i+1][1]-P[i][1])*f;
+  return out;
+}
 
 /** Computes a clipped subset [a, b] in [0, 1] along a polyline and draws via `B.stroke`. */
 export function strokeRange(B, P, a, b, col, w) {
@@ -25,17 +36,11 @@ export function strokeRange(B, P, a, b, col, w) {
   if (n < 1) return;
   const ia = a * n;
   const ib = b * n;
-  const lerp = (t,out) => {
-    const i = Math.min(n - 1, Math.floor(t));
-    const f = t - i;
-    out[0] = P[i][0] + (P[i+1][0]-P[i][0])*f;
-    out[1] = P[i][1] + (P[i+1][1]-P[i][1])*f;
-    return out;
-  };
-  const pts = B.immediate ? segment : [];
-  pts.length = 0;
-  pts.push(lerp(ia,B.immediate ? firstPoint : []));
-  for (let i = Math.floor(ia) + 1; i < ib; i++) pts.push(P[i]);
-  pts.push(lerp(ib,B.immediate ? lastPoint : []));
-  if (pts.length >= 2) B.stroke(pts, col, w);
+  const start = Math.floor(ia) + 1;
+  const count = Math.max(0,Math.ceil(ib)-start) + 2;
+  const pts = B.immediate ? (segments[count] ??= new Array(count)) : new Array(count);
+  pts[0] = interpolate(P,ia,B.immediate ? firstPoint : []);
+  for (let i = start; i < ib; i++) pts[i-start+1] = P[i];
+  pts[count-1] = interpolate(P,ib,B.immediate ? lastPoint : []);
+  B.stroke(pts, col, w);
 }

@@ -51,57 +51,60 @@ export function updateLetterLeans(letters, nearest, S, theme) {
 
 const defaultBounce = { maxT: 2.5, damp: 3.2, freq: 11, ampX: 0.07, ampY: 0.035 };
 
-/** Transforms a rest vertex `(x, y)` through typing bounce, ambient sway, cursor lean, and poster warps. */
-export function warpPoint(scene, l, x, y, now, out) {
-  const S = scene.S;
-  const theme = scene.theme;
+/** Transform the vertices of a stem or the single anchor of a leaf or flower. */
+export function warpPath(scene, l, e, now, jitter, out) {
+  const { S, theme, design } = scene;
   const bounce = theme.bounce || defaultBounce;
+  const t = l.birth != null && now != null ? ((now-l.birth)*(scene.speed || 1))/1000 : 0;
+  const bouncing = t > 0 && t < bounce.maxT;
+  const dmp = bouncing ? Math.exp(-t*bounce.damp) : 0;
+  const dir = l.id % 2 ? 1 : -1;
+  const v2 = scene.genVersion === 2;
+  const angle = (design?.wind || 0)*Math.PI/180;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const gain = theme.stem.style === 'desert' ? .014 : .053;
+  const amount = theme.sway ? Number(scene.sway ?? 1) : .65;
+  const jitterX = jitter?.[0] ?? 0, jitterY = jitter?.[1] ?? 0;
 
-  if (l.birth != null && now != null) {
-    const t = ((now - l.birth) * (scene.speed || 1)) / 1000;
-    if (t > 0 && t < bounce.maxT) {
+  for (let i=0; i<out.length; i++) {
+    const p = e.pts?.[i];
+    let x = l.x + (p ? p[0] : e.x)*S + jitterX;
+    let y = l.y + (p ? p[1] : e.y)*S + jitterY;
+    if (bouncing) {
       const hh = Math.max(0, (l.y - y) / S);
-      const dmp = Math.exp(-t * bounce.damp);
-      const dir = l.id % 2 ? 1 : -1;
       x += S * bounce.ampX * hh * dmp * Math.sin(t * bounce.freq) * dir;
       if (bounce.ampY) y += S * bounce.ampY * hh * dmp * Math.sin(t * bounce.freq + 1.2);
     }
-  }
 
-  const swayMul = scene.sway;
-  if (scene.genVersion === 2) {
-    const amount = theme.sway ? Number(swayMul ?? 1) : .65;
-    const reach = Math.min(1.8,Math.abs(l.y - .25*S - y)/S);
-    const angle = (scene.design?.wind || 0)*Math.PI/180;
-    const gain = theme.stem.style === 'desert' ? .014 : .053;
-    const drift = windOffset(scene,x,y,now)*gain*amount*reach*S;
-    x += drift*Math.cos(angle);
-    y += drift*Math.sin(angle);
-  } else if (swayMul && theme.sway && now != null) {
-    const sw = theme.sway;
-    const mul = typeof swayMul === 'number' ? swayMul : 1;
-    const hh = Math.max(0, (l.y - y) / S);
-    const d = scene.design;
-    const angle = (d?.wind || 0) * Math.PI / 180;
-    const ph = (now / 1000) * ((d?.windSpeed ?? 100) / 100) * (sw.freq ?? 1.15) + l.x * 0.005 + hh * 0.9;
-    const drift = Math.sin(ph) * S * (sw.ampX ?? 0.015) * mul * hh;
-    x += drift * Math.cos(angle);
-    y += drift * Math.sin(angle);
-    if (sw.ampY) y += Math.cos(ph * (sw.yFreqMult ?? 0.75)) * S * sw.ampY * mul * hh;
-  }
+    if (v2) {
+      const reach = Math.min(1.8,Math.abs(l.y - .25*S - y)/S);
+      const drift = windOffset(scene,x,y,now)*gain*amount*reach*S;
+      x += drift*cos;
+      y += drift*sin;
+    } else if (scene.sway && theme.sway && now != null) {
+      const sw = theme.sway;
+      const mul = typeof scene.sway === 'number' ? scene.sway : 1;
+      const hh = Math.max(0, (l.y - y) / S);
+      const ph = (now / 1000) * ((design?.windSpeed ?? 100) / 100) * (sw.freq ?? 1.15) + l.x * 0.005 + hh * 0.9;
+      const drift = Math.sin(ph) * S * (sw.ampX ?? 0.015) * mul * hh;
+      x += drift*cos;
+      y += drift*sin;
+      if (sw.ampY) y += Math.cos(ph * (sw.yFreqMult ?? 0.75)) * S * sw.ampY * mul * hh;
+    }
 
-  if (scene.face && l.lean) {
-    const ft = theme.faceTurn;
-    const hhMax = ft.leanMaxH ?? 2.5;
-    const hh = Math.min(hhMax, Math.max(0, (l.y - y) / S));
-    const f = hh * hh * (ft.leanQ ?? 0.5) + hh * (ft.leanL ?? 0.5);
-    x += l.lean[0] * S * (ft.leanX ?? 0.1) * f;
-    y += l.lean[1] * S * (ft.leanY ?? 0.05) * f;
-  }
+    if (scene.face && l.lean) {
+      const ft = theme.faceTurn;
+      const hh = Math.min(ft.leanMaxH ?? 2.5, Math.max(0, (l.y - y) / S));
+      const f = hh * hh * (ft.leanQ ?? 0.5) + hh * (ft.leanL ?? 0.5);
+      x += l.lean[0] * S * (ft.leanX ?? 0.1) * f;
+      y += l.lean[1] * S * (ft.leanY ?? 0.05) * f;
+    }
 
-  if (scene.warp) return scene.warp(x, y, l);
-  if (!out) return [x,y];
-  out[0] = x;
-  out[1] = y;
+    if (scene.warp) out[i] = scene.warp(x,y,l);
+    else {
+      out[i][0] = x;
+      out[i][1] = y;
+    }
+  }
   return out;
 }

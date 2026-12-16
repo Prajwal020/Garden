@@ -14,6 +14,44 @@ const frame = (page,t) => page.evaluate(ms => {
 },t);
 const hash = page => page.evaluate(()=>window.__tg.sceneHash);
 
+test('V2 reuses open blooms while the wind moves them and refreshes them after palette changes', async ({page}) => {
+  await visit(page);
+  await page.goto(process.env.PW_BASE_URL+'/sakura-wind.html?tgseed=14');
+  await page.waitForFunction(()=>window.__tg.fontReady);
+  const result = await page.evaluate(() => {
+    const a = window.__tg;
+    a.upd({liveText:'sakura wind'},null,{snap:true});
+    const hash = a.sceneHash;
+    const draw = a.g.drawImage;
+    const stamps = new Map();
+    a.g.drawImage = function(image,...args) {
+      stamps.set(image,this.getTransform());
+      return draw.call(this,image,...args);
+    };
+    const sample = t => {
+      stamps.clear();
+      a.paint(t,false);
+      return new Map(stamps);
+    };
+    a.setQuality('balanced');
+    const first = sample(8000);
+    const next = sample(8300);
+    a.upd({palette:(a.state.palette+1)%a.theme.palettes.length});
+    const recoloured = sample(8300);
+    a.setQuality('high');
+    return {
+      count:first.size,
+      reused:[...first.keys()].every(image=>next.has(image)),
+      moving:[...first].some(([image,m])=>next.get(image)?.e !== m.e),
+      refreshed:recoloured.size > 0 && [...first.keys()].every(image=>!recoloured.has(image)),
+      high:sample(8300).size,
+      sameScene:hash === a.sceneHash
+    };
+  });
+  expect(result.count).toBeGreaterThan(0);
+  expect(result).toMatchObject({reused:true,moving:true,refreshed:true,high:0,sameScene:true});
+});
+
 test('every edition starts in v2, switches to v1 and restores v2 in Type and Poster', async ({page}) => {
   await visit(page);
   const errors = [];

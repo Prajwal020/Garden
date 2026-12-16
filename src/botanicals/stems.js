@@ -1,5 +1,5 @@
 import { at } from '../core/math.js';
-import { strokeRange } from '../render/path.js';
+import { points, strokeRange } from '../render/path.js';
 
 /** Creates a rotation + cursor-lean perspective transform mapper centered at `(cx, cy)`. */
 export function makeBloomTransform(cx, cy, R, rot, tl, squeeze = -0.25) {
@@ -37,8 +37,6 @@ export function drawSpine(B, P, u, s, S, cc) {
   B.stroke([p, [p[0] + Math.cos(d) * L, p[1] + Math.sin(d) * L]], cc.line, Math.max(0.8, S * 0.008));
 }
 
-// Canvas consumes each path synchronously. Recording backends keep their own points.
-const points = n => Array.from({length:n}, () => [0,0]);
 const leafPath = points(26);
 const veinPath = points(9);
 

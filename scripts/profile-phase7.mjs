@@ -15,10 +15,14 @@ try {
     await page.addInitScript(()=>{
       // Record the first painted specimen rather than the blank canvas background.
       const proto = CanvasRenderingContext2D.prototype;
+      const originals = {};
       for (const key of ['fill','fillText','drawImage']) {
-        const draw = proto[key];
+        const draw = originals[key] = proto[key];
         proto[key] = function(...args) {
-          if (!window.firstArt && this.canvas.isConnected) window.firstArt = performance.now();
+          if (this.canvas.isConnected) {
+            window.firstArt = performance.now();
+            Object.assign(proto, originals);
+          }
           return draw.apply(this,args);
         };
       }
@@ -46,7 +50,8 @@ try {
       await session.send('HeapProfiler.startSampling',{samplingInterval:16384,includeObjectsCollectedByMajorGC:true,includeObjectsCollectedByMinorGC:true});
       await page.evaluate(async()=>{for(let i=0;i<60;i++) await new Promise(requestAnimationFrame);});
       const {profile} = await session.send('HeapProfiler.stopSampling');
-      const sizes = {};
+      // Native function names such as "toString" must start at zero too.
+      const sizes = Object.create(null);
       function visit(n) {
         const key=n.callFrame.functionName || '(anonymous)';
         sizes[key]=(sizes[key]||0)+n.selfSize;

@@ -1,6 +1,11 @@
-import { strokeRange } from '../render/path.js';
+import { points, strokeRange } from '../render/path.js';
 import { mix } from '../render/ink.js';
 import { makeBloomTransform } from './stems.js';
+
+const relief = [];
+const bladeEdge = points(12);
+const midrib = points(4);
+const vein = points(3);
 
 export function shadeStem(B, P, from, to, width, e, scene, layer) {
   const { C, theme } = scene;
@@ -14,10 +19,18 @@ export function shadeStem(B, P, from, to, width, e, scene, layer) {
     strokeRange(B,P,u,from+(to-from)*(i+1)/steps,ink,widthAt(u));
   }
   if (width > 1.7 && B.effects !== 0) {
-    const ridge = P.map(([x,y],i) => [x-widthAt(i/(P.length-1))*.19, y-width*.1]);
+    const ridge = B.immediate ? (relief[P.length] ??= points(P.length)) : points(P.length);
+    for (let i=0; i<P.length; i++) {
+      ridge[i][0] = P[i][0]-widthAt(i/(P.length-1))*.19;
+      ridge[i][1] = P[i][1]-width*.1;
+    }
     strokeRange(B,ridge,from,to,mix(ink,'#fff6cf',cactus ? .48 : .31),width*(cactus ? .16 : .12));
     if (cactus && (B.effects ?? 2) > 1) {
-      const shadow = P.map(([x,y]) => [x+width*.32,y]);
+      const shadow = B.immediate ? ridge : points(P.length);
+      for (let i=0; i<P.length; i++) {
+        shadow[i][0] = P[i][0]+width*.32;
+        shadow[i][1] = P[i][1];
+      }
       strokeRange(B,shadow,from,to,mix(ink,'#10191a',.35),width*.15);
     }
   }
@@ -26,27 +39,46 @@ export function shadeStem(B, P, from, to, width, e, scene, layer) {
 export function blade(B, x, y, a, length, e, C, width) {
   if (length < .6) return;
   const ca = Math.cos(a), sa = Math.sin(a);
-  const point = (t,s=0) => {
+  const point = (out,t,s=0) => {
     const d = Math.sin(t*Math.PI);
     const offset = d*(e.bend*.15 + s*width*(1.13-.39*t));
-    return [x+length*(t*ca-offset*sa),y+length*(t*sa+offset*ca)];
+    out[0] = x+length*(t*ca-offset*sa);
+    out[1] = y+length*(t*sa+offset*ca);
   };
   const ink = mix(e.foliage || C.blue, e.tone > 0 ? '#fff4bc' : '#142931', Math.abs(e.tone)*.48);
   const lit = mix(ink,'#fff9d3',.32);
   const shade = mix(ink,C.vein,.29);
-  const tip = point(1), base = point(0);
-  const mid = [point(.75),point(.44),point(.2),base];
-  for (const side of [-1,1]) {
-    const edge = [base,base,point(.15,side),point(.37,side),point(.56,side),point(.76,side*.83),tip,tip];
-    B.fill([...edge,...mid], side*(sa-ca) > 0 ? ink : shade);
+  for (let side=-1; side<=1; side+=2) {
+    const edge = B.immediate ? bladeEdge : points(12);
+    point(edge[0],0);
+    edge[1] = edge[11] = edge[0];
+    point(edge[2],.15,side);
+    point(edge[3],.37,side);
+    point(edge[4],.56,side);
+    point(edge[5],.76,side*.83);
+    point(edge[6],1);
+    edge[7] = edge[6];
+    point(edge[8],.75);
+    point(edge[9],.44);
+    point(edge[10],.2);
+    B.fill(edge, side*(sa-ca) > 0 ? ink : shade);
   }
   if (length < 6) return;
-  B.stroke([base,point(.29),point(.54),point(.89)],lit,length*.025);
+  const mid = B.immediate ? midrib : points(4);
+  point(mid[0],0);
+  point(mid[1],.29);
+  point(mid[2],.54);
+  point(mid[3],.89);
+  B.stroke(mid,lit,length*.025);
   if (length > 18) {
     for (let i=0; i<3; i++) {
       const t = .16 + .16*i;
-      for (const side of [-1,1]) {
-        B.stroke([point(t),point(t+.09,side*.47),point(t+.17,side*.79)],lit,length*.011);
+      for (let side=-1; side<=1; side+=2) {
+        const line = B.immediate ? vein : points(3);
+        point(line[0],t);
+        point(line[1],t+.09,side*.47);
+        point(line[2],t+.17,side*.79);
+        B.stroke(line,lit,length*.011);
       }
     }
   }

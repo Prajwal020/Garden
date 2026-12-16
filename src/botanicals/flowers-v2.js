@@ -163,7 +163,7 @@ function pendant(f) {
 }
 
 // Return false for a registered extension without a v2 drawing.
-export function drawFlower(B, { x,y,R,rot,e,age,tl }, C) {
+export function drawFlower(B, { x,y,R,rot,e,age,tl }, C, stable = false) {
   const kind = e.t;
   const draw = kind === 'rose' ? rose
     : ['cactus','cactusFlower','lotus'].includes(kind) ? cup
@@ -173,6 +173,11 @@ export function drawFlower(B, { x,y,R,rot,e,age,tl }, C) {
   const open = smooth(age/610);
   const size = R*smooth(age/430);
   if (size < .35) return true;
+  // Only fully open, full-size blooms can be reused. Keep growth, withering,
+  // temporary flowers and all export paths procedural at the requested time.
+  if (B.motifs && stable && open === 1 &&
+      B.motifs.stamp(e,x,y,rot,1.7*R*Math.max(1,e.spread || 1),pen =>
+        drawFlower(pen,{x:0,y:0,R,rot:0,e,age,tl:null},C),tl,.18*R)) return true;
   const T = makeBloomTransform(x,y,size,rot + e.curl*.19*(1-open),tl);
   const p = (u,v) => T(u*size*(.44+.56*open)*(e.spread ?? 1),v*size*e.tilt,.18);
   const alt = kind === 'daisy' || kind === 'lantern' ? !e.alt : e.alt;
