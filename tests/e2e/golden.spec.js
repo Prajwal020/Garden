@@ -1,53 +1,9 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
-import {
-  EDITIONS,
-  VIEWPORTS,
-  TIMES_MS,
-  MAX_DIFF_PCT,
-  captureEditionFrames,
-  diffPngBuffers
-} from './helpers/garden-harness.js';
+import { EDITIONS, VIEWPORTS, captureEditionFrames, diffPngBuffers } from './helpers/garden-harness.js';
+import { goldenTests } from './helpers/compare-golden.js';
 
-import { compareGolden } from './helpers/compare-golden.js';
-
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const GOLDENS_DIR = path.join(ROOT, 'tests', 'goldens', 'phase0');
 const getBaseUrl = baseURL => process.env.PW_BASE_URL || baseURL;
-
-for (const vp of VIEWPORTS) {
-  for (const ed of EDITIONS) {
-    test(`${ed.id} @ ${vp.name} matches phase0 goldens within ${MAX_DIFF_PCT}%`, async ({ browser, baseURL }, testInfo) => {
-      const ctx = await browser.newContext({
-        viewport: { width: vp.width, height: vp.height },
-        deviceScaleFactor: 1,
-        hasTouch: vp.width < 500
-      });
-      const page = await ctx.newPage();
-      try {
-        const { shots, errors } = await captureEditionFrames(page, getBaseUrl(baseURL), ed, vp, TIMES_MS);
-        expect(errors, `Unexpected console/page errors for ${ed.id}`).toEqual([]);
-
-        for (const t of TIMES_MS) {
-          const goldenPath = path.join(GOLDENS_DIR, `${ed.id}__${vp.name}__${t}ms.png`);
-          expect(fs.existsSync(goldenPath), `Missing golden file: ${goldenPath}`).toBe(true);
-          const goldenBuf = fs.readFileSync(goldenPath);
-          // Phase 0 includes the retired Studio button and desktop drawer.
-          // Compare all remaining pixels at the original tolerance. The single
-          // Edit control and its behaviour are covered in editor.spec.js.
-          const oldStudioMenu = (x,y) =>
-            (x >= 12 && x < 110 && y >= 12 && y < (vp.width < 500 ? 64 : 52)) ||
-            (vp.width === 1280 && x >= 16 && x < 336 && y >= 60 && y < 614);
-          await compareGolden(testInfo, path.basename(goldenPath), goldenBuf, shots[t], ed.id === 'studio' ? oldStudioMenu : null);
-        }
-      } finally {
-        await ctx.close();
-      }
-    });
-  }
-}
+goldenTests(1);
 
 test('seeded replay produces identical frames across two fresh loads', async ({ browser, baseURL }) => {
   const sampleEditions = [EDITIONS[1], EDITIONS[3], EDITIONS[7]];
@@ -62,7 +18,7 @@ test('seeded replay produces identical frames across two fresh loads', async ({ 
       });
       const page = await ctx.newPage();
       try {
-        const res = await captureEditionFrames(page, getBaseUrl(baseURL), ed, vp, [500, 3000]);
+        const res = await captureEditionFrames(page, getBaseUrl(baseURL), ed, vp, [500, 3000], {genVersion:1});
         const scene = await page.evaluate(() => {
           const tg = window.__tg;
           return tg ? tg.letters.map(l => ({ ch: l.ch, id: l.id, ws: l.ws, wi: l.wi, els: l.els, endEls: l.endEls })) : null;

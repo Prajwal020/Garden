@@ -11,7 +11,10 @@
     "test:compat": "playwright test --config=playwright.compat.config.js",
     "test:e2e": "playwright test",
     "profile": "node scripts/profile-phase0.mjs",
-    "goldens:capture": "node scripts/capture-phase0-goldens.mjs"
+    "goldens:capture": "node scripts/capture-phase0-goldens.mjs",
+    "test:golden:v2": "playwright test tests/e2e/golden-v2.spec.js",
+    "goldens:v2:capture": "node scripts/capture-goldens.mjs --generator 2",
+    "goldens:v2:check": "node scripts/capture-goldens.mjs --generator 2 --check"
   },
   "devDependencies": {
     "@playwright/test": "^1.59.0",

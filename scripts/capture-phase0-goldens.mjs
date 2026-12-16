@@ -2,20 +2,13 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import config from '../playwright.config.js';
 import { chromium } from '@playwright/test';
 import { EDITIONS, VIEWPORTS, TIMES_MS, captureEditionFrames } from '../tests/e2e/helpers/garden-harness.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GOLDENS_DIR = path.join(ROOT, 'tests', 'goldens', 'phase0');
 fs.mkdirSync(GOLDENS_DIR, { recursive: true });
-
-const CHROME_PATH = [
-  process.env.CHROME_PATH,
-  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium'
-].find(p => p && fs.existsSync(p));
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -49,7 +42,7 @@ function startServer() {
 const { srv, url } = await startServer();
 const browser = await chromium.launch({
   headless: true,
-  executablePath: CHROME_PATH || undefined
+  ...config.use.launchOptions
 });
 
 try {
@@ -62,7 +55,7 @@ try {
         hasTouch: vp.width < 500
       });
       const page = await ctx.newPage();
-      const { shots, errors } = await captureEditionFrames(page, url, ed, vp, TIMES_MS);
+      const { shots, errors } = await captureEditionFrames(page, url, ed, vp, TIMES_MS, {genVersion:1});
       if (errors.length) {
         throw new Error(`Console/page errors in ${ed.id} (${vp.name}): ${errors.join('; ')}`);
       }

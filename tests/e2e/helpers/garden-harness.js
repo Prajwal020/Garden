@@ -52,7 +52,7 @@ async function advanceVirtualTime(page, isIndex, deltaMs) {
   }, { isIndexPage: isIndex, ms: deltaMs });
 }
 
-export async function captureEditionFrames(page, baseUrl, ed, vp, timesMs = TIMES_MS) {
+export async function captureEditionFrames(page, baseUrl, ed, vp, timesMs = TIMES_MS, { genVersion = 1, season } = {}) {
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
   page.on('console', msg => {
@@ -74,11 +74,21 @@ export async function captureEditionFrames(page, baseUrl, ed, vp, timesMs = TIME
       if (window.__tgIndex) window.__tgIndex.resize();
     });
   } else if (ed.text) {
-    // Phase 0 captured the original generator. Keep its pixels independent of new-project defaults.
-    await page.evaluate(() => window.__tg.upd({genVersion:1}));
+    await page.waitForFunction(() => window.__tg?.fontReady);
+    await page.evaluate(({genVersion,season}) => {
+      const app = window.__tg;
+      if (genVersion === 1) app.upd({genVersion:1});
+      if (app.state.genVersion !== genVersion) {
+        throw Error(`Expected generator ${genVersion}, got ${app.state.genVersion}`);
+      }
+      app.setQuality('high');
+      if (season) app.upd({season, palette:app.theme.seasons[season].palette});
+      if (app.quality.mode !== 'high' || app.quality.active !== 'high' ||
+          (season && app.state.season !== season)) throw Error('Incorrect capture settings');
+    }, {genVersion,season});
     if (ed.id === 'studio') {
       await page.keyboard.press('Enter');
-      if (vp.width < 500) {
+      if (genVersion === 1 && vp.width < 500) {
         const tog = page.locator('[data-tg="studio-toggle"]');
         // Return focus to Edit as in the original mobile capture.
         await tog.click();
@@ -91,10 +101,14 @@ export async function captureEditionFrames(page, baseUrl, ed, vp, timesMs = TIME
         await page.keyboard.press('Space');
         // Space on the focused Studio toggle opened the old drawer. Dismiss
         // the modal sheet so the following keys still reach the canvas.
-        if (ed.id === 'studio' && vp.width < 500 && await page.locator('.editor').isVisible()) {
+        if (genVersion === 1 && ed.id === 'studio' && vp.width < 500 && await page.locator('.editor').isVisible()) {
           await page.keyboard.press('Escape');
         }
       } else await page.keyboard.type(ch, { delay: 0 });
+    }
+    if (genVersion === 2) {
+      const typed = await page.evaluate(() => window.__tg.state.liveText);
+      if (typed !== ed.text) throw Error(`Unexpected text in ${ed.id}: ${JSON.stringify(typed)}`);
     }
   }
 
