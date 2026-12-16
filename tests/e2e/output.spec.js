@@ -12,6 +12,7 @@ const getHash = page => page.evaluate(() => window.__tg.sceneHash);
 async function visit(page, path = '/studio.html') {
   await installVirtualClock(page, 3000);
   await page.goto(process.env.PW_BASE_URL + path);
+  await page.waitForFunction(() => window.__tg?.fontReady);
   await page.evaluate(() => document.fonts.ready);
 }
 async function open(page) {
