@@ -23,6 +23,24 @@ The heap sampler recorded 79,156 → 5,445 KiB for Lotus Pond, 54,979 → 4,804 
 
 For all seven interactive pages, V2 canvas comparisons at 0.5, 3 and 8 seconds found no pixels over the eight-level channel threshold at High. Low and Balanced use a double-resolution cache for open flowers. Resampling changed up to 1.45% of pixels in those previews, mostly at petal edges. The [cache test](../tests/e2e/botanical.spec.js) checks reuse, movement, palette changes and switching back to High. The legacy V1 screenshot threshold is unchanged.
 
+## Sakura Wind balanced optimization
+
+Profiled in headless Chrome on Windows (`12th Gen Intel(R) Core(TM) i5-12450H`, 12 logical cores, 17 GB RAM) at `1280 × 720`, DPR 1, Balanced quality under `4×` DevTools CPU throttling (`100` branches, `44` blossoms, `26` buds for `sakura wind` at seed `14`):
+
+- **Root causes:** Each stem segment drew 5 overlapping tapered `strokeRange` paths plus relief strokes (`~700` `stroke()` calls/frame across 100 branches), recomputed `mix()` hex strings per segment (`foliage-v2.js`), evaluated `h(i)` trigonometric hashes (`Math.sin`) ~16,000 times/frame in `wind.js` across adjacent stem vertices sharing the same ~15 integer wind grid cells, and allocated new coordinate arrays inside falling-petal (`particles.js`) and pollen-dot (`flowers-v2.js`) drawing.
+- **Changes (High and Ultra unchanged):**
+  - Memoized integer wind grid hashes `h(i)` in a direct-mapped fixed `Float64Array` table and hoisted loop-invariant wind phase calculations out of `warpPath` (`wind.js`).
+  - Cached per-stem blended palette hex strings in a `WeakMap` and scaled `shadeStem` taper strokes by `B.detail` (`2` steps in Balanced, `1` in Low, leaving High, Ultra, SVG, and exports at `5`).
+  - Reused preallocated 6-point petal and 10-point dot buffers when `B.immediate` is true.
+- **Before vs. after (`4×` CPU throttle, Balanced):**
+  - Full [profile-phase7.mjs](../scripts/profile-phase7.mjs) suite: `36.3 fps` (`p95 50 ms`) pre-fix → **`116.1 fps` (`p95 8.6 ms`)** post-fix (prior table above recorded `25.7 fps` full-run / `63.6–81.5 fps` isolated on another run). All 8 editions cleared `102.7–120.0 fps` (`p95 8.5–16.7 ms`) at `4×` Balanced and `59.0–120.0 fps` unthrottled (`Auto` stayed in `high` on 7/8 pages and `balanced` on `lotus-pond`).
+  - Three isolated repeats on `sakura-wind.html` (`4×`, Balanced):
+    - Before (no active particles): `51.4, 31.5, 34.5 fps` (`p95 41.7, 124.9, 108.2 ms`).
+    - After (no active particles): **`113.6, 110.1, 116.1 fps`** (`p95 8.5–16.6 ms`, `p50 8.3–8.4 ms`).
+    - After (`59` falling petals): **`110.1, 117.4, 100.8 fps`** (`p95 8.5–24.9 ms`, `p50 8.3–8.4 ms`).
+  - Host scheduling & display vsync cause ~10–20% run-to-run frame-rate variance on Windows laptop Chrome.
+- **Preserved baselines & open allocations:** Checking V2 High goldens (`sakura-wind`, `lotus-pond`, `studio`, and all 4 seasons) reported `0.0000%` pixel difference across all 22 frames. Remaining per-frame GC churn comes from `drawElement` coordinate wrappers, per-frame `warpPath` array arguments on SVG/buffered callers, glyph `strokeText`/`fillText` passes, and Lotus Pond's `createMotifs` initial bitmap caching if Auto steps down during profiling (`6,039 KiB` Studio, `5,675 KiB` Gallery over 60 frames; zero-allocation remains open).
+
 ## Original V1 measurements
 
 The original measurements used V1 at commit `073aabd`. The Phase 6 comparison (`9707126`) used `--before` to supply the original local test font responses. The flag only changes font routing. The site now loads those subsets directly.

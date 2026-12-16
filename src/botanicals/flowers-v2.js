@@ -1,8 +1,10 @@
 import { mix } from '../render/ink.js';
+import { points } from '../render/path.js';
 import { makeBloomTransform } from './stems.js';
 import { smooth } from '../environment/wind.js';
 
 const tau = Math.PI*2;
+const dotShape = points(10);
 const cream = '#fff6dc';
 const plum = '#311327';
 
@@ -184,8 +186,15 @@ export function drawFlower(B, { x,y,R,rot,e,age,tl }, C, stable = false) {
   const swap = C.accent && alt && !['rose','sakura','bud','poppy'].includes(kind);
   const base = mix(swap ? C.accent : C.red,e.tone < 0 ? plum : cream,Math.abs(e.tone)*.32);
   const accent = swap ? C.red : C.accent || C.line;
-  const dot = (u,v,r,col) => B.fill(Array.from({length:10},(_,i) =>
-    p(u+r*Math.cos(i*tau/10),v+r*Math.sin(i*tau/10))),col);
+  const dot = (u,v,r,col) => {
+    const ring = B.immediate ? dotShape : points(10);
+    for (let i=0; i<10; i++) {
+      const q = p(u+r*Math.cos(i*tau/10),v+r*Math.sin(i*tau/10));
+      ring[i][0] = q[0];
+      ring[i][1] = q[1];
+    }
+    B.fill(ring,col);
+  };
   if (C.halo && B.effects !== 0) {
     // Small concentric glazes keep the glow vector-based in SVG too.
     for (let i=0; i<8; i += B.effects === 1 ? 2 : 1) {

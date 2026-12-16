@@ -5,6 +5,7 @@ export function createCanvasBackend(g, fontGetter, weight = 700, quality) {
   const fontCss = typeof fontGetter === 'function' ? fontGetter : () => fontGetter;
   return {
     immediate: true,
+    detail: quality?.detail ?? 1,
     particles: quality?.particles ?? 1,
     effects: quality?.effects ?? 2,
     fill(p, col) {
