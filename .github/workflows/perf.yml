@@ -1,0 +1,46 @@
+name: Performance
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    name: V2 preview profile
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+    env:
+      PW_BUNDLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - name: Run Phase 7 profiler
+        run: node scripts/profile-phase7.mjs | tee perf-results.jsonl
+      - name: Check decoded size and unthrottled frame-rate budgets
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const rows = fs.readFileSync('perf-results.jsonl', 'utf8')
+              .trim().split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
+            for (const row of rows) {
+              if (row.rate === 1 && row.file === 'index.html' && row.bytes > 150 * 1024) {
+                console.log('::warning::Gallery decoded bytes ' + row.bytes + ' exceeded 153600 byte budget');
+              }
+              if (row.rate === 1 && row.fps < 55) {
+                console.log('::warning::' + row.file + ' measured ' + row.fps + ' fps unthrottled (below 55 fps target)');
+              }
+            }
+          "
+      - name: Upload profile results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-profile
+          path: perf-results.jsonl
+          retention-days: 14

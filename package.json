@@ -6,6 +6,7 @@
   "description": "Self-contained generative botanical typography studio",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "check": "node scripts/check-syntax.mjs && node scripts/check-links.mjs && node scripts/check-notices.mjs && npm run test:unit && npm run build",
     "test:unit": "node --test tests/unit/*.test.js",
     "test:golden": "playwright test tests/e2e/golden.spec.js",
     "test:compat": "playwright test --config=playwright.compat.config.js",

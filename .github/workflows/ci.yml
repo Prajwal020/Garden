@@ -24,13 +24,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Syntax check all JS modules
-        run: |
-          for f in playwright.config.js playwright.compat.config.js sw.js $(find src scripts tests -type f \( -name '*.js' -o -name '*.mjs' \)); do
-            node --check "$f"
-          done
-      - run: npm run test:unit
-      - run: npm run build
+      - run: npm run check
 
   e2e-chromium:
     name: Chromium E2E
