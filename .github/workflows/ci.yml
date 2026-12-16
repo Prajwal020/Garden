@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  fast:
+    name: Fast checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Syntax check all JS modules
+        run: |
+          for f in playwright.config.js playwright.compat.config.js sw.js $(find src scripts tests -type f \( -name '*.js' -o -name '*.mjs' \)); do
+            node --check "$f"
+          done
+      - run: npm run test:unit
+      - run: npm run build
+
+  e2e-chromium:
+    name: Chromium E2E
+    needs: fast
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+    env:
+      PW_BUNDLED: '1'
+      REQUIRE_FFPROBE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+      - run: npm ci
+      - name: Run full Playwright suite with CI baselines
+        if: hashFiles('tests/goldens/ci/v2/manifest.json') != ''
+        env:
+          GOLDENS_DIR: tests/goldens/ci
+        run: npx playwright test
+      - name: Run functional Chromium E2E tests
+        if: hashFiles('tests/goldens/ci/v2/manifest.json') == ''
+        run: npx playwright test --grep-invert "matches (?:phase0|v2) goldens"
+      - name: Run V1 golden trial
+        id: v1_trial
+        if: hashFiles('tests/goldens/ci/v2/manifest.json') == ''
+        continue-on-error: true
+        run: npm run test:golden
+      - name: Run V2 golden trial
+        id: v2_trial
+        if: hashFiles('tests/goldens/ci/v2/manifest.json') == '' && hashFiles('tests/goldens/v2/manifest.json') != ''
+        continue-on-error: true
+        run: npm run test:golden:v2
+      - name: Upload Playwright report and diff artifacts
+        if: failure() || steps.v1_trial.outcome == 'failure' || steps.v2_trial.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-chromium-artifacts
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  compat:
+    name: Firefox and WebKit compat
+    needs: fast
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+    env:
+      PW_BUNDLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run test:compat
+      - name: Upload compat artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-compat-artifacts
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14

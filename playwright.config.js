@@ -16,7 +16,7 @@ export default defineConfig({
   timeout: 45_000,
   retries: 0,
   workers: 1,
-  reporter: [['list']],
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
   globalSetup: './tests/global-setup.mjs',
   use: {
     headless: true,

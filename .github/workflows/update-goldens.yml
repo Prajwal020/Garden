@@ -1,0 +1,40 @@
+name: Update CI Goldens
+
+on:
+  workflow_dispatch:
+    inputs:
+      generator:
+        description: Which golden generator set to capture
+        type: choice
+        default: all
+        options:
+          - all
+          - '1'
+          - '2'
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    name: Capture CI pixel baselines
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+    env:
+      PW_BUNDLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - name: Capture CI V1 goldens
+        if: inputs.generator == 'all' || inputs.generator == '1'
+        run: node scripts/capture-goldens.mjs --generator 1 --out tests/goldens/ci/v1 --update
+      - name: Capture CI V2 goldens
+        if: inputs.generator == 'all' || inputs.generator == '2'
+        run: node scripts/capture-goldens.mjs --generator 2 --out tests/goldens/ci/v2 --update
+      - name: Upload CI golden baselines and contact sheets
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-golden-baselines
+          path: tests/goldens/ci/
+          retention-days: 14
