@@ -1,12 +1,11 @@
 import { test, expect } from '@playwright/test';
-import { installFontRoutes, installVirtualClock } from './helpers/garden-harness.js';
+import { installVirtualClock } from './helpers/garden-harness.js';
 
 const byAction = (p, name) => p.locator('[data-edit="' + name + '"]');
 const edit = (p, key) => p.locator('[data-key="' + key + '"]');
 const section = (p, name) => p.locator('.editor summary').filter({hasText:name}).click();
 const hash = p => p.evaluate(() => window.__tg.sceneHash);
 async function start(p) {
-  await installFontRoutes(p);
   await installVirtualClock(p, 0);
   await p.goto(process.env.PW_BASE_URL + '/studio.html');
   await p.evaluate(async () => {

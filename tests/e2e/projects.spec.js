@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { EDITIONS, installFontRoutes, installVirtualClock } from './helpers/garden-harness.js';
+import { EDITIONS, installVirtualClock } from './helpers/garden-harness.js';
 
 const btn = (page, name) => page.getByRole('button', { name, exact: true });
 const open = page => btn(page, 'Projects').click();
@@ -23,7 +23,6 @@ async function waitForGardenFont(page) {
 }
 
 async function visit(page, edition = 'studio') {
-  await installFontRoutes(page);
   await installVirtualClock(page, 2000);
   await page.goto(process.env.PW_BASE_URL + '/' + edition + '.html');
   await waitForGardenFont(page);
@@ -38,7 +37,6 @@ async function save(page, name) {
 test('each edition can save and reopen both Type and Poster with its own settings', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await installFontRoutes(page);
   await installVirtualClock(page, 1200);
   for (const ed of EDITIONS.slice(1)) {
     await page.goto(process.env.PW_BASE_URL + '/' + ed.file + '?tgseed=-777');

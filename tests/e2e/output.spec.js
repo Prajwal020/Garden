@@ -1,15 +1,15 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
-import { installFontRoutes, installVirtualClock, diffPngBuffers } from './helpers/garden-harness.js';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { installVirtualClock, diffPngBuffers } from './helpers/garden-harness.js';
 
+const ffprobe = spawnSync('ffprobe',['-version'],{windowsHide:true});
 const button = (page,name) => page.getByRole('button',{name,exact:true});
 const output = page => page.locator('dialog.output');
 const field = (page,key) => output(page).locator('[name=' + key + ']');
 const getHash = page => page.evaluate(() => window.__tg.sceneHash);
 
 async function visit(page, path = '/studio.html') {
-  await installFontRoutes(page);
   await installVirtualClock(page, 3000);
   await page.goto(process.env.PW_BASE_URL + path);
   await page.evaluate(() => document.fonts.ready);
@@ -88,6 +88,28 @@ test('Poster animation files contain every requested frame and cancel does not d
   const zip = await readFile(await download(page,'zip'));
   expect(zip.readUInt16LE(zip.length-12)).toBe(24);
   expect(zip.includes(Buffer.from('frame_0024.png'))).toBe(true);
+  await field(page,'duration').fill('15');
+  const partial = [];
+  page.on('download',d => partial.push(d.suggestedFilename()));
+  await button(output(page),'Download').click();
+  await button(output(page),'Cancel export').click();
+  await expect(output(page).getByRole('status')).toHaveText('Export cancelled.');
+  expect(partial).toEqual([]);
+});
+
+test('Poster videos decode with the requested size, duration and frame count', async ({page}) => {
+  const missing = ffprobe.error?.code === 'ENOENT';
+  const message = 'Install FFmpeg with ffprobe on PATH to validate exported video files.';
+  test.skip(missing && process.env.REQUIRE_FFPROBE !== '1', message);
+  expect(ffprobe.status, message + ' ' + (ffprobe.error?.message || '')).toBe(0);
+  await visit(page);
+  await button(page,'Poster').click();
+  await button(page,'Export & share').click();
+  await field(page,'width').fill('320');
+  await field(page,'height').fill('240');
+  await field(page,'format').selectOption('zip');
+  await field(page,'duration').fill('1');
+  await field(page,'fps').selectOption('24');
   for (const kind of ['mp4','webm']) {
     const available = await page.evaluate(async k => {
       const {videoConfig} = await import('/src/export/video.js');
@@ -102,14 +124,6 @@ test('Poster animation files contain every requested frame and cancel does not d
     expect(probe.streams[0]).toMatchObject({codec_name:kind==='mp4'?'h264':'vp8',width:320,height:240,nb_read_frames:'24'});
     expect(Number(probe.format.duration)).toBeCloseTo(1,3);
   }
-  await field(page,'format').selectOption('zip');
-  await field(page,'duration').fill('15');
-  const partial = [];
-  page.on('download',d => partial.push(d.suggestedFilename()));
-  await button(output(page),'Download').click();
-  await button(output(page),'Cancel export').click();
-  await expect(output(page).getByRole('status')).toHaveText('Export cancelled.');
-  expect(partial).toEqual([]);
 });
 
 test('share and presentation links round-trip a custom scene and block edits in presentation', async ({page,context}) => {

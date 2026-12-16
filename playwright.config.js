@@ -9,7 +9,7 @@ const chromeCandidates = [
   '/usr/bin/chromium'
 ].filter(Boolean);
 
-const executablePath = chromeCandidates.find(p => fs.existsSync(p));
+const executablePath = process.env.PW_BUNDLED === '1' ? undefined : chromeCandidates.find(p => fs.existsSync(p));
 
 export default defineConfig({
   testDir: './tests/e2e',

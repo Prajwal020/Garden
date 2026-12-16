@@ -11,13 +11,15 @@ import {
   diffPngBuffers
 } from './helpers/garden-harness.js';
 
+import { compareGolden } from './helpers/compare-golden.js';
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const GOLDENS_DIR = path.join(ROOT, 'tests', 'goldens', 'phase0');
 const getBaseUrl = baseURL => process.env.PW_BASE_URL || baseURL;
 
 for (const vp of VIEWPORTS) {
   for (const ed of EDITIONS) {
-    test(`${ed.id} @ ${vp.name} matches phase0 goldens within ${MAX_DIFF_PCT}%`, async ({ browser, baseURL }) => {
+    test(`${ed.id} @ ${vp.name} matches phase0 goldens within ${MAX_DIFF_PCT}%`, async ({ browser, baseURL }, testInfo) => {
       const ctx = await browser.newContext({
         viewport: { width: vp.width, height: vp.height },
         deviceScaleFactor: 1,
@@ -38,12 +40,7 @@ for (const vp of VIEWPORTS) {
           const oldStudioMenu = (x,y) =>
             (x >= 12 && x < 110 && y >= 12 && y < (vp.width < 500 ? 64 : 52)) ||
             (vp.width === 1280 && x >= 16 && x < 336 && y >= 60 && y < 614);
-          const diff = diffPngBuffers(goldenBuf, shots[t], 8, ed.id === 'studio' ? oldStudioMenu : null);
-          expect(diff.widthMatch, `Viewport mismatch for ${ed.id} @ ${vp.name} ${t}ms`).toBe(true);
-          expect(
-            diff.diffPct,
-            `${ed.id} @ ${vp.name} ${t}ms differed by ${diff.diffPct.toFixed(4)}% (${diff.diffPixels}/${diff.totalPixels} px)`
-          ).toBeLessThanOrEqual(MAX_DIFF_PCT);
+          await compareGolden(testInfo, path.basename(goldenPath), goldenBuf, shots[t], ed.id === 'studio' ? oldStudioMenu : null);
         }
       } finally {
         await ctx.close();

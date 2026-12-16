@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import config from '../playwright.config.js';
 import setup from '../tests/global-setup.mjs';
-import { EDITIONS, installFontRoutes, installVirtualClock } from '../tests/e2e/helpers/garden-harness.js';
+import { EDITIONS, installVirtualClock } from '../tests/e2e/helpers/garden-harness.js';
 
 const dir = 'docs/previews/phase-6';
 const titles = ['Type Garden','Sunlit Meadow','Lotus Pond','Night Bloom','Sakura Wind','Desert Bloom','Studio'];
@@ -12,7 +12,6 @@ const browser = await chromium.launch(config.use.launchOptions);
 const stop = await setup();
 try {
   const page = await browser.newPage();
-  await installFontRoutes(page);
   await installVirtualClock(page,0);
   const frames = [];
   for (const [index,ed] of EDITIONS.slice(1).entries()) {
