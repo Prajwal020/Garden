@@ -102,7 +102,13 @@ Edition entry points select a theme. The shared engine passes validated settings
 | Firefox | Functional tests in Playwright Firefox | PNG frames and detected native encoders |
 | WebKit | Functional tests in Playwright WebKit. Physical iOS Safari remains a manual check. | PNG frames and detected native encoders |
 
-The export dialog checks WebM and MP4 support for the selected dimensions and frame rate. Font coverage is Latin. Other characters can fall back to system fonts.
+The export dialog checks WebM and MP4 support for the selected dimensions and frame rate.
+
+### Typography and script support
+
+The bundled display and interface WOFF2 font subsets (`styles/fonts.css`) cover **Latin characters only** (`U+0000–00FF` plus select Latin punctuation). You can type or paste any script without being blocked: when the active typeface cannot draw a character, Garden displays a gentle non-blocking notice and falls back to the browser's system fonts.
+
+Because Garden positions glyphs and draws stems letter-by-letter, non-Latin scripts without complex conjunct shaping (such as Cyrillic) remain straightforward, while complex scripts that rely on orthographic shaping and conjunct ligatures (such as Kannada and Devanagari) are still accepted without crashing, though conjuncts and vowel signs may split around dotted fallback marks rather than forming full typographic ligatures. Full non-Latin shaping is not supported.
 
 ## Development
 

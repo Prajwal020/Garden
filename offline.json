@@ -86,6 +86,7 @@
   "src/themes/studio.js",
   "src/themes/sunlit-meadow.js",
   "src/themes/type-garden.js",
+  "src/typography/charset.js",
   "src/typography/layout.js",
   "src/typography/reflow.js",
   "src/ui/creative.js",

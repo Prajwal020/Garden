@@ -6,6 +6,7 @@ import { defaultConfig, validateConfig, parseProject } from '../../src/state/con
 import { generate, sceneHash } from '../../src/core/generate.js';
 import { contrast, outlineColor, MIN_CONTRAST, protectType } from '../../src/render/ink.js';
 import { smooth, windOffset } from '../../src/environment/wind.js';
+import { parseUnicodeRange, unsupportedChars, primaryFontFamily } from '../../src/typography/charset.js';
 import { createRng } from '../../src/core/rng.js';
 import { encodeHash, decodeHash } from '../../src/share/codec.js';
 
@@ -88,4 +89,14 @@ test('wind is continuous in space and time and closes the poster loop', () => {
   assert.ok(Math.abs(sample(200,100)-sample(200,101)) < .01);
   assert.notEqual(sample(200,0),sample(200,1000));
   assert.deepEqual([smooth(-1),smooth(0),smooth(.5),smooth(1),smooth(2)],[0,0,.5,1,1]);
+});
+
+test('unicode-range charset check flags Kannada, Devanagari and Cyrillic outside Latin subsets', () => {
+  const ranges = parseUnicodeRange('U+0000-00FF, U+20AC, U+04??');
+  assert.deepEqual(unsupportedChars('rose garden café €10\n', ranges), []);
+  assert.deepEqual(unsupportedChars('Привет', ranges), []);
+  assert.deepEqual(unsupportedChars('ಕನ್ನಡ', parseUnicodeRange('U+0000-00FF')), ['ಕ', 'ನ', '್', 'ಡ']);
+  assert.deepEqual(unsupportedChars('नमस्ते', parseUnicodeRange('U+0000-00FF')), ['न', 'म', 'स', '्', 'त', 'े']);
+  assert.equal(unsupportedChars('Привет', parseUnicodeRange('U+0000-00FF')).length, 6);
+  assert.equal(primaryFontFamily('"Playfair Display", Georgia, serif'), 'playfair display');
 });

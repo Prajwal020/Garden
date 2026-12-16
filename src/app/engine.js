@@ -23,6 +23,7 @@ import { mountOutput } from '../ui/output.js';
 import { attachInputController } from '../ui/mobile-input.js';
 import { mountProjects } from '../ui/projects.js';
 import { mountShell } from '../ui/shell.js';
+import { FONT_NOTICE, hasUnsupportedChars } from '../typography/charset.js';
 import { protectType } from '../render/ink.js';
 import { beginPage, drawGuide } from '../render/stage.js';
 import { creation, isLetter, pageSize } from '../state/creative.js';
@@ -171,6 +172,7 @@ export class GardenEngine {
     if (event?.add || event?.wither) {
       this.projects.update();
       this.editor?.sync();
+      this.syncFontNote();
       this.timeline = null;
     }
     else this.updateUI();
@@ -201,7 +203,19 @@ export class GardenEngine {
     this.cache = {};
     this.rebuild({ force:true });
     this.fontReady = true;
+    this._fontNoteKey = null;
+    this.syncFontNote();
     this.loop?.invalidate();
+  }
+
+  syncFontNote() {
+    const active = this.state.mode === 'type' ? this.state.liveText : this.state.text;
+    const key = this.F + '\n' + active;
+    if (this._fontNoteKey === key) return;
+    this._fontNoteKey = key;
+    this.fontFallback = hasUnsupportedChars(active, this.F);
+    this.shell.fontNote(this.fontFallback, FONT_NOTICE);
+    this.editor?.syncFontNote?.(this.fontFallback, FONT_NOTICE);
   }
 
   setQuality(mode) {
@@ -232,6 +246,7 @@ export class GardenEngine {
       fontCss: this.F,
       isLightBg: isLightHex(pal.bg)
     });
+    this.syncFontNote();
     this.projects?.update();
     this.editor?.sync();
   }

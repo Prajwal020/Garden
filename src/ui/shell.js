@@ -45,6 +45,7 @@ export function mountShell({ root, theme, callbacks }) {
         <button data-tg="btn" data-action="svg">SVG</button>
       </div>
     </div>
+    <div data-tg="font-notice" class="font-notice" role="status" aria-live="polite" hidden></div>
     <div data-tg="poster" hidden>
       <div data-tg="panel">
         <div data-tg="p-header">
@@ -88,6 +89,7 @@ export function mountShell({ root, theme, callbacks }) {
     navigation: q('[data-tg="navigation"]'),
     projects: q('[data-tg="projects"]'),
     bar: q('[data-tg="bar"]'),
+    fontNotice: q('[data-tg="font-notice"]'),
     pal: q('[data-tg="pal"]'),
     poster: q('[data-tg="poster"]'),
     pcv: q('[data-tg="pcanvas"]'),
@@ -213,6 +215,12 @@ export function mountShell({ root, theme, callbacks }) {
     label(state) {
       els.cv.setAttribute('aria-label',theme.title + ' · ' + (state.liveText || 'Empty garden'));
       els.pcv.setAttribute('aria-label',theme.title + ' poster · ' + (state.text || 'Empty poster'));
+    },
+    fontNote(unsupported, message = '') {
+      const el = els.fontNotice;
+      el.hidden = !unsupported;
+      const text = unsupported ? message : '';
+      if (el.textContent !== text) el.textContent = text;
     },
     syncTextInput(val) {
       els.pText.value = val;
