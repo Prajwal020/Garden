@@ -1,6 +1,6 @@
 # Export and sharing
 
-Open **Projects → Export & share** in any garden. In Studio, **Edit → Output → Export** opens the same dialog. On a phone, use **Studio → Output → Export**. Poster has its own **Export & share** shortcut.
+Open **Projects → Export & share** in any garden. In Studio, **Edit → Output → Export** opens the same dialog. Poster has its own **Export & share** shortcut.
 
 | Format | When available | What the file contains |
 | --- | --- | --- |

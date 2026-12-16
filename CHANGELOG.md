@@ -1,5 +1,9 @@
 # Changelog
 
+## Studio editor
+
+- Replaced the two Studio menus with one Edit button on desktop and mobile. Sample text is in Text and Regrow garden is in Plants.
+
 ## V2 release
 
 - Fixed V2 Sakura Wind so its side branches survive the change from spring flowers to summer or autumn leaves and bare winter wood.

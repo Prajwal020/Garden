@@ -95,7 +95,6 @@
   "src/ui/output.js",
   "src/ui/projects.js",
   "src/ui/shell.js",
-  "src/ui/studio-panel.js",
   "studio.html",
   "styles/fonts.css",
   "styles/garden.css",

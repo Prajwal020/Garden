@@ -4,7 +4,7 @@ The root HTML files are the public URLs. Each loads an entry in `src/entries/` a
 
 ## From typing to pixels
 
-1. `ui/mobile-input.js` translates keyboard, composition and hidden-input edits into operations on the active letters. `ui/shell.js` and `ui/studio-panel.js` bind controls.
+1. `ui/mobile-input.js` translates keyboard, composition and hidden-input edits into operations on the active letters. `ui/shell.js` binds the shared controls and `ui/editor.js` manages the Studio editor on desktop and mobile.
 2. `app/engine.js` owns the live session, clock, random streams, font cache, canvas sizes and event listeners. The theme supplies fonts, palettes, growth rules, motion constants and planting choices.
 3. `core/generate.js` dispatches by generator version. The v1 generator in `core/generator-v1.js` derives plants and word endings from the text and seed. The Type stream advances in text order. Ambient motion and regrowth use separate streams. The v1 Type path can reuse unchanged plant geometry on single-character edits. `typography/layout.js` measures glyph advances and fits lines.
 4. In v1, `renderScene` draws rear stems and blooms, the text, then foreground growth. Species in `botanicals/` receive a backend, position, radius, angle, age, element parameters and palette. Canvas and SVG share the paths in `render/path.js`.
@@ -12,7 +12,7 @@ The root HTML files are the public URLs. Each loads an entry in `src/entries/` a
 
 ## Config and reproducibility
 
-`state/config.js` validates and freezes each config. The engine reads its current config from `state/history.js`, which keeps up to 100 previous snapshots in memory. Consecutive inputs during a slider drag share a gesture token. The Studio drawer, export status and browser objects stay outside the config.
+`state/config.js` validates and freezes each config. The engine reads its current config from `state/history.js`, which keeps up to 100 previous snapshots in memory. Consecutive inputs during a slider drag share a gesture token. The Studio editor panel, export status and browser objects stay outside the config.
 
 Schema versions 2 through 4 use `liveText` for Type and `text` for Poster. The schema 1 compatibility format has the same fields except that it uses `text` for both modes and can omit `genVersion`. No project files shipped before Phase 2. Both IndexedDB reads and file imports use the migration and validation path. The importer rejects unknown versions, other editions and unexpected fields. Project files are limited to 64 KiB, and each text field to 2,048 UTF-16 units. Poster retains its existing 40-unit render limit.
 

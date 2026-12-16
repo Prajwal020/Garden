@@ -11,9 +11,8 @@ export function mountShell({ root, theme, callbacks }) {
     <input data-tg="input" aria-label="${inputAriaLabel}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
     ${theme.isStudio ? `
     <div data-tg="top-left">
-      <button data-tg="studio-toggle" type="button">Studio ▾</button>
+      <button data-tg="studio-toggle" class="edit-launch" type="button" aria-label="Edit garden" aria-haspopup="dialog">Edit</button>
     </div>
-    <div data-tg="studio"></div>
     ` : ''}
     <div data-tg="modes">
       <div data-tg="navigation">
@@ -85,7 +84,6 @@ export function mountShell({ root, theme, callbacks }) {
     cv: q('[data-tg="cv"]'),
     inp: q('[data-tg="input"]'),
     studioToggle: q('[data-tg="studio-toggle"]'),
-    studio: q('[data-tg="studio"]'),
     modes: q('[data-tg="modes"]'),
     navigation: q('[data-tg="navigation"]'),
     projects: q('[data-tg="projects"]'),

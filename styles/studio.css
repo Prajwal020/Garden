@@ -12,86 +12,6 @@ input[type=range] {
   gap: 8px;
   align-items: center;
 }
-[data-tg="studio-toggle"] {
-  border: 1px solid #2A2A2A;
-  border-radius: 999px;
-  padding: 8px 14px;
-  font: inherit;
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  background: rgba(10, 10, 12, 0.88);
-  color: #FFFFFF;
-  backdrop-filter: blur(8px);
-}
-[data-tg="studio-toggle"]:hover {
-  border-color: #FFFFFF;
-}
-
-[data-tg="studio"] {
-  position: absolute;
-  top: calc(60px + env(safe-area-inset-top));
-  left: calc(16px + env(safe-area-inset-left));
-  width: min(320px, calc(100vw - 32px));
-  max-height: calc(100vh - 140px);
-  overflow-y: auto;
-  z-index: 6;
-  background: rgba(12, 12, 14, 0.92);
-  backdrop-filter: blur(12px);
-  border: 1px solid #2A2A2A;
-  border-radius: 16px;
-  padding: 16px;
-  color: #EDEDED;
-  font-size: 11px;
-  letter-spacing: 0.03em;
-  cursor: default;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-[data-tg="studio"][hidden] {
-  display: none !important;
-}
-.st-sec { display: flex; flex-direction: column; gap: 8px; }
-.st-lbl { color: #8C8C8C; text-transform: uppercase; font-size: 10px; letter-spacing: 0.08em; display: flex; justify-content: space-between; }
-.st-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.st-chip {
-  background: transparent;
-  border: 1px solid #2E2E2E;
-  color: #BDBDBD;
-  font: inherit;
-  font-size: 11px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-.st-chip:hover { border-color: #8C8C8C; color: #FFFFFF; }
-.st-chip[data-active="true"] { background: #FFFFFF; color: #000000; border-color: #FFFFFF; }
-.st-colors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.st-col { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; color: #9E9E9E; }
-.st-col input[type=color] {
-  width: 100%;
-  height: 28px;
-  border: 1px solid #3A3A3A;
-  border-radius: 8px;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-}
-.st-row { display: flex; gap: 8px; align-items: center; }
-.st-act {
-  flex: 1;
-  background: transparent;
-  border: 1px solid #3A3A3A;
-  color: #EDEDED;
-  font: inherit;
-  font-size: 11px;
-  padding: 7px 10px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-.st-act:hover { border-color: #FFFFFF; color: #FFFFFF; }
-
 .edit-launch, .exit-focus {
   padding: 8px 15px;
   border: 1px solid #515953;
@@ -102,9 +22,9 @@ input[type=range] {
   cursor: pointer;
 }
 .exit-focus { position: fixed; top: 12px; right: 12px; z-index: 10; }
-.focused > :not(canvas), .editing :is([data-tg="studio"], [data-tg="top-left"]) { display: none !important; }
+.focused > :not(canvas), .editing [data-tg="top-left"] { display: none !important; }
 [data-tg="app"].fixed-page [data-tg="cv"] { transform: none; outline: none; }
-.creative [data-tg="studio"], .creative .edit-launch, .creative [data-tg="hints"] { display: none !important; }
+.creative [data-tg="hints"] { display: none !important; }
 .creative [data-tg="bar"] { justify-content: flex-end; }
 .editing { background: #0b0e0e !important; }
 .editing [data-tg="cv"] { transform: translateX(182px) scale(.66); outline: 1px solid #ffffff24; }
@@ -183,7 +103,6 @@ input[type=range] {
 .editor [role=status]:empty { display: none; }
 .editor::backdrop { background: transparent; }
 @media (max-width: 760px), (pointer: coarse) {
-  .edit-launch, [data-tg="studio"] { display: none; }
   .editor {
     inset: auto 0 0;
     top: calc(var(--tg-top, 0px) + var(--tg-h, 100dvh) * .4);
@@ -194,7 +113,8 @@ input[type=range] {
     padding-bottom: env(safe-area-inset-bottom);
   }
   .editor header, .editor footer { padding: 6px 12px; }
-  .editor :is(input, textarea, select, summary, button), [data-tg="studio-toggle"] { min-height: 44px; }
+  .editor :is(input, textarea, select, summary, button), .edit-launch { min-height: 44px; }
+  .edit-launch { min-width: 44px; }
   .editor :is(button,input[type=checkbox]) { min-width: 44px; }
   .editor input[type=checkbox] { appearance: none; border: 0; cursor: pointer; }
   .editor input[type=checkbox]::before { content: ' '; display: grid; place-items: center; margin: 11px 0; width: 22px; height: 22px; background: #202a26; border: 1px solid #9ebfab; border-radius: 6px; }
@@ -224,11 +144,3 @@ input[type=range] {
 html[data-kb] .editor { top: var(--tg-top); height: var(--tg-h); display: block; overflow: auto; }
 html[data-kb] .editor:not([open]) { display: none; }
 html[data-kb] .editor .sections { overflow: visible; }
-
-[data-tg="studio-toggle"]:focus-visible {
-  outline: revert;
-  outline-offset: revert;
-  box-shadow: none;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}

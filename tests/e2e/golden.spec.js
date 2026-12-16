@@ -32,7 +32,13 @@ for (const vp of VIEWPORTS) {
           const goldenPath = path.join(GOLDENS_DIR, `${ed.id}__${vp.name}__${t}ms.png`);
           expect(fs.existsSync(goldenPath), `Missing golden file: ${goldenPath}`).toBe(true);
           const goldenBuf = fs.readFileSync(goldenPath);
-          const diff = diffPngBuffers(goldenBuf, shots[t]);
+          // Phase 0 includes the retired Studio button and desktop drawer.
+          // Compare all remaining pixels at the original tolerance. The single
+          // Edit control and its behaviour are covered in editor.spec.js.
+          const oldStudioMenu = (x,y) =>
+            (x >= 12 && x < 110 && y >= 12 && y < (vp.width < 500 ? 64 : 52)) ||
+            (vp.width === 1280 && x >= 16 && x < 336 && y >= 60 && y < 614);
+          const diff = diffPngBuffers(goldenBuf, shots[t], 8, ed.id === 'studio' ? oldStudioMenu : null);
           expect(diff.widthMatch, `Viewport mismatch for ${ed.id} @ ${vp.name} ${t}ms`).toBe(true);
           expect(
             diff.diffPct,

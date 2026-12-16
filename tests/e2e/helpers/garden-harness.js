@@ -124,7 +124,7 @@ export async function captureEditionFrames(page, baseUrl, ed, vp, timesMs = TIME
       await page.keyboard.press('Enter');
       if (vp.width < 500) {
         const tog = page.locator('[data-tg="studio-toggle"]');
-        // Exercise the drawer and return focus to its toggle as in the original mobile capture.
+        // Return focus to Edit as in the original mobile capture.
         await tog.click();
         if (await page.locator('.editor').isVisible()) await page.keyboard.press('Escape');
       }
@@ -156,7 +156,7 @@ export async function captureEditionFrames(page, baseUrl, ed, vp, timesMs = TIME
   return { shots, errors };
 }
 
-export function diffPngBuffers(bufA, bufB, channelThreshold = 8) {
+export function diffPngBuffers(bufA, bufB, channelThreshold = 8, exclude = null) {
   const imgA = PNG.sync.read(bufA);
   const imgB = PNG.sync.read(bufB);
   if (imgA.width !== imgB.width || imgA.height !== imgB.height) {
@@ -171,9 +171,11 @@ export function diffPngBuffers(bufA, bufB, channelThreshold = 8) {
       diffPct: 100
     };
   }
-  const totalPixels = imgA.width * imgA.height;
+  let totalPixels = 0;
   let diffPixels = 0;
-  for (let i = 0; i < totalPixels * 4; i += 4) {
+  for (let i = 0; i < imgA.data.length; i += 4) {
+    if (exclude && exclude((i / 4) % imgA.width, Math.floor(i / 4 / imgA.width))) continue;
+    totalPixels++;
     const dr = Math.abs(imgA.data[i] - imgB.data[i]);
     const dg = Math.abs(imgA.data[i + 1] - imgB.data[i + 1]);
     const db = Math.abs(imgA.data[i + 2] - imgB.data[i + 2]);

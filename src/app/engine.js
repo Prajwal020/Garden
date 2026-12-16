@@ -28,7 +28,6 @@ import { beginPage, drawGuide } from '../render/stage.js';
 import { creation, isLetter, pageSize } from '../state/creative.js';
 import { mountEditor } from '../ui/editor.js';
 import { background, drawArtwork, drawVisitors } from '../render/artwork.js';
-import { mountStudioPanel } from '../ui/studio-panel.js';
 
 /**
  * Shared modular Garden runtime orchestrating pure generation, pure time-based rendering,
@@ -44,7 +43,7 @@ export class GardenEngine {
     this.motion = matchMedia('(prefers-reduced-motion: reduce)');
     const seed = new URLSearchParams(location.search).get('tgseed');
     this.history = new History(defaultConfig(theme, seed && /^-?\d+$/.test(seed) ? Number(seed) : undefined));
-    this.ui = { studioOpen: !matchMedia('(max-width: 760px), (pointer: coarse)').matches, busy: false, status: '' };
+    this.ui = { busy: false, status: '' };
 
     this.particles = new ParticleSystem(theme.particles || 'none');
     this.butterflies = new ButterflySystem(theme);
@@ -93,31 +92,6 @@ export class GardenEngine {
     this.pcv = this.shell.els.pcv;
     this.inp = this.shell.els.inp;
     this.shell.els.pText.maxLength = MAX_TEXT;
-
-    if (theme.isStudio) {
-      this.studioPanel = mountStudioPanel({
-        toggleEl: this.shell.els.studioToggle,
-        panelEl: this.shell.els.studio,
-        theme,
-        callbacks: {
-          onToggleOpen: () => this.editor.compact.matches || creation(this.state) !== 'garden' ? this.editor.open() : this.setUI({ studioOpen: !this.ui.studioOpen }),
-          onFontChange: f => this.upd({ fontId: f.id }),
-          onSpeciesChange: species => this.upd({ species }),
-          onParticleChange: particles => this.upd({ particles }),
-          onSlider: (key, value, gesture) => this.upd({ [key]: value }, gesture),
-          onColorChange: (key, val, gesture) => {
-            const base = this.pal();
-            const custom = this.state.customColors
-              ? { ...this.state.customColors }
-              : { bg: base.bg, red: base.C.red, accent: base.C.accent, blue: base.C.blue, text: base.C.text, line: base.C.line };
-            custom[key] = val;
-            this.upd({ customColors: custom }, gesture);
-          },
-          onRegrow: () => this.upd({ seed: Math.floor(this.seedRand() * 1e6) }),
-          onDemo: () => this.upd({ liveText: this.theme.altDemoText || 'wild type' })
-        }
-      });
-    }
 
     this.mount();
   }
@@ -258,7 +232,6 @@ export class GardenEngine {
       fontCss: this.F,
       isLightBg: isLightHex(pal.bg)
     });
-    if (this.studioPanel) this.studioPanel.update({ state, pal });
     this.projects?.update();
     this.editor?.sync();
   }
@@ -650,7 +623,7 @@ export class GardenEngine {
     this.inputCtrl = attachInputController({
       inputEl: this.inp,
       isTypeMode: () => !this.presenting && this.state.mode === 'type' && !document.querySelector('dialog:modal'),
-      isBlockedTarget: this.theme.isStudio ? t => Boolean(t && t.closest && t.closest('[data-tg="studio"], .editor, .edit-launch')) : null,
+      isBlockedTarget: this.theme.isStudio ? t => t?.closest?.('.editor') : null,
       now: () => this.now(),
       onAddChar: (ch, t) => this.add(ch, t),
       onWither: t => this.wither(t),
@@ -686,7 +659,7 @@ export class GardenEngine {
     this._onAppPD = ev => {
       if (this.state.mode !== 'type' || !this.inp) return;
       if (ev.target.closest('a[href], [data-tg="projects"]')) return;
-      if (this.theme.isStudio && ev.target && ev.target.closest && ev.target.closest('[data-tg="studio"], [data-tg="top-left"]')) return;
+      if (ev.target.closest('[data-tg="top-left"]')) return;
       const touch = ev && ev.pointerType && ev.pointerType !== 'mouse';
       const onCanvas = ev && ev.target === this.cv;
       if (touch) {

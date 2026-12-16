@@ -44,6 +44,6 @@ Reusable stem and leaf coordinates, segment buffers and a particle pool reduced 
 
 ## Visual and accessibility checks
 
-- The [golden tests](../tests/e2e/golden.spec.js) compare 48 frozen V1 frames across eight pages and two viewport sizes. The original images and 0.5% threshold remain in place.
+- The [golden tests](../tests/e2e/golden.spec.js) compare 48 frozen V1 frames across eight pages and two viewport sizes. The original images and 0.5% threshold remain in place. For Studio, the comparison excludes the retired button and drawer footprints. Editor tests cover the single Edit button on desktop and mobile.
 - The [accessibility tests](../tests/e2e/accessibility.spec.js) cover static reduced-motion scenes, keyboard actions, labels, status announcements, offscreen suspension and offline SVG export. The Night Bloom check samples both versions at 24 fps for three seconds with 90 spores. It looks for broad luminance jumps affecting 10% or more of the sampled canvas. Live spores grow and fade once. Poster spores have two pulses per loop. Butterfly flight uses an absolute cosine at eight radians per second, about 2.55 opening cycles per second.
 - Manual checks remain for perceived motion, quality changes, screen-reader announcements, physical device behaviour and flashing in arbitrary user-generated designs. The sampled luminance test is a regression check with limited coverage.

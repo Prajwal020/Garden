@@ -29,11 +29,7 @@ export function mountEditor(engine) {
   const { theme, shell } = engine;
   const defaults = defaultConfig(theme);
   const compact = matchMedia('(max-width: 760px), (pointer: coarse)');
-  const launch = document.createElement('button');
-  launch.className = 'edit-launch';
-  launch.textContent = 'Edit';
-  launch.setAttribute('aria-label', 'Edit garden');
-  shell.els.studioToggle.after(launch);
+  const launch = shell.els.studioToggle;
   const panel = document.createElement('dialog');
   panel.className = 'editor';
   panel.setAttribute('aria-label', 'Garden editor');
@@ -42,12 +38,14 @@ export function mountEditor(engine) {
     <div class="sections">
       ${group('Text', `
         <div class="words"><textarea data-key="liveText" aria-label="Garden text" rows="2" maxlength="${MAX_TEXT}" placeholder="Type to grow…"></textarea>${reset('liveText','Garden text')}</div>
+        <div class="space">${action('sample','Sample text')}</div>
         ${select('fontId','Typeface',theme.fonts)}
         ${sliders('size','fit','weight','spacing','leading','align','x','y')}
       `, 'open')}
       ${group('Plants', `
         <div class="plant-list">${speciesRegistry.list(sp => sp.studioDefault).map(chip).join('')}${reset('species','Species')}</div>
         ${sliders('density','bloom','variation','petals','thickness','length','curve','branches','leaves','angle')}
+        <div class="space">${action('regrow','Regrow garden')}</div>
       `)}
       ${group('Environment', `
         ${swatch('bg','Background')}
@@ -129,6 +127,8 @@ export function mountEditor(engine) {
   };
   for (const [key, preset] of Object.entries(day)) act(key).onclick = () => design(preset);
   const random = () => crypto.getRandomValues(new Uint32Array(1))[0];
+  act('sample').onclick = () => change('liveText',theme.altDemoText);
+  act('regrow').onclick = () => change('seed',Math.floor(engine.seedRand()*1e6));
   act('mix').onclick = () => change('palette',(engine.state.palette + 1 + random() % (theme.palettes.length-1)) % theme.palettes.length);
   act('restore').onclick = () => change('palette',0);
   act('random').onclick = () => change('seed',random());
@@ -161,6 +161,7 @@ export function mountEditor(engine) {
     if (s.mode !== 'type' && panel.open) close();
     if (!panel.open) return;
     syncCreative();
+    act('sample').hidden = s.creative.kind !== 'garden';
     const values = { ...s, ...s.design, ...colors() };
     for (const el of controls) {
       const key = el.dataset.key, v = values[key];
@@ -199,7 +200,7 @@ export function mountEditor(engine) {
     shell.els.app.classList.remove('editing');
     engine.loop.invalidate();
     if (engine.timeline) engine.timeline.rendered = null;
-    (compact.matches ? shell.els.studioToggle : launch).focus({ preventScroll: true });
+    launch.focus({ preventScroll: true });
   }
   const exit = document.createElement('button');
   exit.className = 'exit-focus';
@@ -222,10 +223,7 @@ export function mountEditor(engine) {
     if (!exit.hidden) exit.click();
     else if (panel.open) { e.preventDefault(); close(); }
   };
-  const resize = () => {
-    close();
-    engine.setUI({ studioOpen: !compact.matches });
-  };
+  const resize = () => { if (panel.open) close(); };
   window.addEventListener('keydown', escape);
   compact.addEventListener('change',resize);
   panel.oncancel = e => { e.preventDefault(); close(); };
@@ -237,7 +235,7 @@ export function mountEditor(engine) {
     destroy() {
       window.removeEventListener('keydown',escape);
       compact.removeEventListener('change',resize);
-      launch.remove();
+      launch.onclick = null;
       panel.remove();
       exit.remove();
     }

@@ -50,7 +50,7 @@ New gardens open in **V2**. To use the original plants, choose **Projects → Bo
 
 ## Studio editor
 
-Use **Edit** beside Studio on desktop or tap **Studio** on a phone. Expand Text, Plants, Environment, Motion, Colour or Output. Type line breaks in the text box. The canvas still uses Enter to clear. Each ↺ restores a setting. Weight thickens the original bold letterforms. Auto-fit limits size to the available space. Use multiple lines to see line height.
+Choose **Edit** in the top-left corner on desktop or mobile. Expand Text, Plants, Environment, Motion, Colour or Output. Type line breaks in the text box. The canvas still uses Enter to clear. Each ↺ restores a setting. Weight thickens the original bold letterforms. Auto-fit limits size to the available space. Use multiple lines to see line height.
 
 Drag the timeline to pause on a frame. Play continues from that position. Restart begins a new pass. Under Output you can edit or copy a seed, hide the controls with Focus mode, or export. Escape closes the editor or leaves Focus mode.
 
@@ -58,7 +58,7 @@ Drag the timeline to pause on a frame. Play continues from that position. Restar
 
 ## Creative modes
 
-Open [Studio](https://prajwal020.github.io/Garden/studio.html) and choose **Edit → Create** on desktop or **Studio → Create** on a phone.
+Open [Studio](https://prajwal020.github.io/Garden/studio.html) and choose **Edit → Create**.
 
 - **Living Letter** lets you edit an occasion template, message, reveal order and speed. Choose **Preview** to try it. Tap to replay, then use Back or Escape to return to editing. **Export & share** selects a read-only link by default. Recipients who prefer reduced motion see a gentle fade into the complete message.
 - **Greeting card** keeps the letter and adds a frame and print size. Choose PNG and leave the resolution at Original for 300 pixels per inch at the listed size.

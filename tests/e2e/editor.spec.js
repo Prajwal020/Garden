@@ -15,6 +15,27 @@ async function start(p) {
   });
 }
 
+test('Studio has one Edit button for free type and creative modes', async ({page}) => {
+  await start(page);
+  const editButton = page.getByRole('button',{name:'Edit garden'});
+  await expect(page.locator('[data-tg="top-left"] button')).toHaveCount(1);
+  await expect(page.locator('[data-tg="studio"]')).toHaveCount(0);
+  await expect(editButton).toHaveText('Edit');
+  await editButton.press('Enter');
+  await byAction(page,'sample').click();
+  await expect(edit(page,'liveText')).toHaveValue('wild type');
+  await page.locator('#make-kind').selectOption('card');
+  await byAction(page,'close').click();
+  await expect(editButton).toBeFocused();
+  await editButton.click();
+  await expect(page.locator('#make-kind')).toHaveValue('card');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Poster',exact:true}).click();
+  await expect(editButton).toBeHidden();
+  await page.getByRole('button',{name:'Type',exact:true}).click();
+  await expect(editButton).toBeVisible();
+});
+
 test('Studio controls compose multiline text, plants, colour and environment with reversible seeds', async ({page}) => {
   await start(page);
   const errors = [];
@@ -88,8 +109,9 @@ test('Studio sheet starts closed, traps focus and fits touch screens in either o
   for (const [width,height] of [[320,700],[390,844],[844,390]]) {
     const page = await browser.newPage({viewport:{width,height},hasTouch:true});
     await start(page);
-    await expect(page.locator('[data-tg=studio]')).toBeHidden();
-    await page.locator('[data-tg=studio-toggle]').tap();
+    await expect(page.locator('[data-tg="top-left"] button')).toHaveCount(1);
+    await expect(page.locator('.editor')).toBeHidden();
+    await page.getByRole('button',{name:'Edit garden'}).tap();
     const sheet = page.locator('.editor');
     await expect(sheet).toBeVisible();
     await edit(page,'liveText').fill('soft\nrain');
