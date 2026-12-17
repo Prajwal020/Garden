@@ -1,4 +1,4 @@
-name: Linux baseline trial
+name: Replay diagnosis
 
 on:
   push:
@@ -8,78 +8,64 @@ on:
 permissions:
   contents: read
 
-env:
-  PW_BUNDLED: '1'
-
 jobs:
-  webkit-autosave:
+  probe:
     runs-on: ubuntu-latest
     container: mcr.microsoft.com/playwright:v1.66.0-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [default, serial-jit, baseline-jit, software, chromium, predictable, raster, hinting]
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
-      - run: npm run test:compat -- --project=webkit --grep "autosave debounces|seeded replay" --repeat-each=5 --trace=retain-on-failure
+      - name: Isolate replay variance on the first and second timestamps
         env:
           HOME: /root
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: webkit-autosave
-          path: test-results/
-
-  capture:
-    runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.66.0-noble
-    steps:
-      - uses: actions/checkout@v4
-      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - run: npm ci
-      - name: Measure mobile text layout
+          MODE: ${{ matrix.mode }}
         run: |
           node --input-type=module <<'JS'
-          import {chromium} from 'playwright';
-          import config from './playwright.config.js';
-          import setup from './tests/global-setup.mjs';
-          import {EDITIONS, VIEWPORTS, captureEditionFrames} from './tests/e2e/helpers/garden-harness.js';
           import {pixelArgs} from './tests/e2e/helpers/golden-cases.js';
+          import {webkit,chromium} from 'playwright';
+          import { PNG } from 'pngjs';
+          import { createHash } from 'node:crypto';
+          import setup from './tests/global-setup.mjs';
+          import {EDITIONS, VIEWPORTS, captureEditionFrames,diffPngBuffers} from './tests/e2e/helpers/garden-harness.js';
           const stop = await setup();
-          const browser = await chromium.launch({...config.use.launchOptions,args:pixelArgs});
+          const env = { ...process.env };
+          if (env.MODE==='serial-jit') env.JSC_useConcurrentJIT='false';
+          if (env.MODE==='baseline-jit') env.JSC_useDFGJIT='false';
+          if (env.MODE==='software') env.WEBKIT_DISABLE_COMPOSITING_MODE='1';
+          const chrome = ['chromium','predictable','raster','hinting'].includes(env.MODE);
+          const args = [...pixelArgs];
+          if(env.MODE==='predictable') args.push('--js-flags=--predictable');
+          if(env.MODE==='raster') args.push('--disable-partial-raster','--disable-skia-runtime-opts');
+          if(env.MODE==='hinting') args.push('--font-render-hinting=none');
+          const launch = ()=>chrome?chromium.launch({args}):webkit.launch({env});
+          let browser=await launch();
+          const vp=VIEWPORTS[0];
+          let mismatches=0;
+          const refs={};
           try {
-            const vp = VIEWPORTS[1];
-            const page = await browser.newPage({viewport:{width:vp.width,height:vp.height},deviceScaleFactor:1,hasTouch:true});
-            const ed = EDITIONS.find(e=>e.id==='sunlit-meadow');
-            await captureEditionFrames(page,process.env.PW_BASE_URL,ed,vp,[3000],{genVersion:2});
-            console.log('MEADOW',browser.version(),await page.evaluate(()=>{
-              const app=window.__tg;
-              const advances = [...app.state.liveText].map(ch=>app.mw(ch));
-              const size = app.W*.8/advances.reduce((a,b)=>a+b);
-              return JSON.stringify({font:app.F,loaded:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),size,threshold:app.H*.10,lines:app.letters.map(l=>l.line),advances});
-            }));
+            for(let i=0;i<(chrome?8:10);i++) {
+              if(i===4) {await browser.close(); browser=await launch()}
+              const page=await browser.newPage({viewport:{width:vp.width,height:vp.height},deviceScaleFactor:1,hasTouch:false});
+              const {shots}=await captureEditionFrames(page,process.env.PW_BASE_URL,EDITIONS[chrome?5:3],vp,chrome?[3000]:[500,3000],chrome?{genVersion:2,season:'summer'}:{genVersion:1});
+              await page.close();
+              for(const ms of Object.keys(shots)) {
+                const s=shots[ms], ref=refs[ms]??=s;
+                const diff=diffPngBuffers(ref,s,chrome?0:8);
+                const img=PNG.sync.read(s), a=PNG.sync.read(ref);
+                const points=[];
+                for(let n=0;n<img.data.length;n+=4) {
+                  if (a.data.readUInt32BE(n)===img.data.readUInt32BE(n))continue;
+                  if (points.length<5)points.push([n/4%vp.width,Math.floor(n/4/vp.width),a.data.subarray(n,n+4).toString('hex'),img.data.subarray(n,n+4).toString('hex')]);
+                }
+                console.log('SAMPLE',i,ms,createHash('sha256').update(img.data).digest('hex').slice(0,10),diff.diffPixels,JSON.stringify(points));
+                if(diff.diffPixels)mismatches++;
+              }
+            }
           } finally {await browser.close();await stop()}
+          console.log('MISMATCHES',mismatches);
+          if(mismatches)process.exitCode=1;
           JS
-      - run: node scripts/capture-goldens.mjs --generator 1 --out tests/goldens/ci/v1
-      - run: node scripts/capture-goldens.mjs --generator 2 --out tests/goldens/ci/v2
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linux-review
-          path: tests/goldens/ci/
-          if-no-files-found: error
-          retention-days: 14
-
-  compare:
-    needs: capture
-    runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.66.0-noble
-    env:
-      GOLDENS_DIR: tests/goldens/ci
-    steps:
-      - uses: actions/checkout@v4
-      - run: apt-get update && apt-get install -y --no-install-recommends ffmpeg
-      - run: npm ci
-      - uses: actions/download-artifact@v4
-        with:
-          name: linux-review
-          path: tests/goldens/ci
-      - run: npm run test:golden -- --output=test-results/v1
-      - run: npm run test:golden:v2 -- --output=test-results/v2
-        if: ${{ !cancelled() }}
