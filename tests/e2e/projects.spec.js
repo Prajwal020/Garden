@@ -107,7 +107,10 @@ test('autosave debounces a typing session into a recoverable draft without overw
   await open(page);
   await save(page, 'Pond');
   await close(page);
-  await page.keyboard.type(' water');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  // WebKit can restore focus to Projects, where Space reopens the dialog.
+  await page.locator('[data-tg="input"]').pressSequentially(' water');
+  await expect(page.locator('[data-tg="cv"]')).toHaveAccessibleName(/still water/);
   const before = await hash(page);
   await expect.poll(() => page.evaluate(async () => {
     const { projectLibrary } = await import('/src/state/projects.js');
