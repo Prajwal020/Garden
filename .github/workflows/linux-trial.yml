@@ -1,4 +1,4 @@
-name: Replay diagnosis
+name: Linux baseline trial
 
 on:
   push:
@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+env:
+  PW_BUNDLED: '1'
+
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -15,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [default, serial-jit, baseline-jit, software, chromium, predictable, raster, hinting]
+        mode: [interpreter, readback, raf]
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
@@ -25,36 +28,38 @@ jobs:
           MODE: ${{ matrix.mode }}
         run: |
           node --input-type=module <<'JS'
-          import {pixelArgs} from './tests/e2e/helpers/golden-cases.js';
-          import {webkit,chromium} from 'playwright';
+          import {webkit} from 'playwright';
           import { PNG } from 'pngjs';
           import { createHash } from 'node:crypto';
           import setup from './tests/global-setup.mjs';
           import {EDITIONS, VIEWPORTS, captureEditionFrames,diffPngBuffers} from './tests/e2e/helpers/garden-harness.js';
           const stop = await setup();
           const env = { ...process.env };
-          if (env.MODE==='serial-jit') env.JSC_useConcurrentJIT='false';
-          if (env.MODE==='baseline-jit') env.JSC_useDFGJIT='false';
-          if (env.MODE==='software') env.WEBKIT_DISABLE_COMPOSITING_MODE='1';
-          const chrome = ['chromium','predictable','raster','hinting'].includes(env.MODE);
-          const args = [...pixelArgs];
-          if(env.MODE==='predictable') args.push('--js-flags=--predictable');
-          if(env.MODE==='raster') args.push('--disable-partial-raster','--disable-skia-runtime-opts');
-          if(env.MODE==='hinting') args.push('--font-render-hinting=none');
-          const launch = ()=>chrome?chromium.launch({args}):webkit.launch({env});
-          let browser=await launch();
+          if (env.MODE==='interpreter') env.JSC_useJIT='false';
+          const browser=await webkit.launch({env});
           const vp=VIEWPORTS[0];
           let mismatches=0;
           const refs={};
           try {
-            for(let i=0;i<(chrome?8:10);i++) {
-              if(i===4) {await browser.close(); browser=await launch()}
+            for(let i=0;i<12;i++) {
               const page=await browser.newPage({viewport:{width:vp.width,height:vp.height},deviceScaleFactor:1,hasTouch:false});
-              const {shots}=await captureEditionFrames(page,process.env.PW_BASE_URL,EDITIONS[chrome?5:3],vp,chrome?[3000]:[500,3000],chrome?{genVersion:2,season:'summer'}:{genVersion:1});
+              const screenshot=page.screenshot.bind(page);
+              page.screenshot=async options=>{
+                if(env.MODE==='raf') await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
+                if(env.MODE==='readback') await page.evaluate(()=>window.__tg.g.getImageData(0,0,1,1));
+                const stats=await page.evaluate(()=>{
+                  const app=window.__tg;
+                  const geometry=JSON.stringify([app.Sd,app.cx,app.cy,app.letters.map(l=>[l.x,l.y,l.tw,l.birth,l.tb,l.els])]);
+                  return {geometry,rgba:app.lt};
+                });
+                console.log('CANVAS',i,createHash('sha256').update(stats.geometry).digest('hex').slice(0,10),stats.rgba);
+                return screenshot(options);
+              };
+              const {shots}=await captureEditionFrames(page,process.env.PW_BASE_URL,EDITIONS[3],vp,[500,3000],{genVersion:1});
               await page.close();
-              for(const ms of Object.keys(shots)) {
+              for(const ms of [500,3000]) {
                 const s=shots[ms], ref=refs[ms]??=s;
-                const diff=diffPngBuffers(ref,s,chrome?0:8);
+                const diff=diffPngBuffers(ref,s,8);
                 const img=PNG.sync.read(s), a=PNG.sync.read(ref);
                 const points=[];
                 for(let n=0;n<img.data.length;n+=4) {
@@ -69,3 +74,37 @@ jobs:
           console.log('MISMATCHES',mismatches);
           if(mismatches)process.exitCode=1;
           JS
+
+  capture:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.66.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: npm ci
+      - run: node scripts/capture-goldens.mjs --generator 2 --out tests/goldens/ci/v2
+      - run: node scripts/capture-goldens.mjs --generator 1 --out tests/goldens/ci/v1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-review
+          path: tests/goldens/ci/
+          if-no-files-found: error
+          retention-days: 14
+
+  compare:
+    needs: capture
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.66.0-noble
+    env:
+      GOLDENS_DIR: tests/goldens/ci
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update && apt-get install -y --no-install-recommends ffmpeg
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-review
+          path: tests/goldens/ci
+      - run: npm run test:golden -- --output=test-results/v1
+      - run: npm run test:golden:v2 -- --output=test-results/v2
+        if: ${{ !cancelled() }}
