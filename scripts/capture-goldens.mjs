@@ -53,7 +53,9 @@ try {
   const frames = new Map();
   const failed = [];
   for (const item of cases) {
-    const [first,second] = await Promise.all([1,2].map(()=>captureCase(browser,process.env.PW_BASE_URL,item)));
+    // Avoid competing canvas paints in the same browser during the pixel check.
+    const first = await captureCase(browser,process.env.PW_BASE_URL,item);
+    const second = await captureCase(browser,process.env.PW_BASE_URL,item);
     for (const ms of item.times) {
       const name = filename(item,ms);
       const repeat = diffPngBuffers(first[ms],second[ms],0);
