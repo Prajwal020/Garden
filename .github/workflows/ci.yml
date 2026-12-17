@@ -89,6 +89,9 @@ jobs:
         run: apt-get update && apt-get install -y --no-install-recommends ffmpeg
       - run: npm ci
       - run: npm run test:compat
+        env:
+          # Firefox requires HOME to belong to the container user.
+          HOME: /root
       - name: Upload compat artifacts on failure
         if: failure()
         uses: actions/upload-artifact@v4
