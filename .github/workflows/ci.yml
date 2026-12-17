@@ -52,12 +52,17 @@ jobs:
         id: v1_trial
         if: hashFiles('tests/goldens/ci/v2/manifest.json') == ''
         continue-on-error: true
-        run: npm run test:golden
+        # Playwright cleans both output directories at the start of each run.
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/v1
+        run: npm run test:golden -- --output=test-results/v1
       - name: Run V2 golden trial
         id: v2_trial
         if: hashFiles('tests/goldens/ci/v2/manifest.json') == '' && hashFiles('tests/goldens/v2/manifest.json') != ''
         continue-on-error: true
-        run: npm run test:golden:v2
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/v2
+        run: npm run test:golden:v2 -- --output=test-results/v2
       - name: Upload Playwright report and diff artifacts
         if: failure() || steps.v1_trial.outcome == 'failure' || steps.v2_trial.outcome == 'failure'
         uses: actions/upload-artifact@v4
@@ -77,8 +82,11 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.66.0-noble
     env:
       PW_BUNDLED: '1'
+      REQUIRE_FFPROBE: '1'
     steps:
       - uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: apt-get update && apt-get install -y --no-install-recommends ffmpeg
       - run: npm ci
       - run: npm run test:compat
       - name: Upload compat artifacts on failure
