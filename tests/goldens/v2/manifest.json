@@ -1,0 +1,172 @@
+{
+  "commit": "49d3010e797a911f0eff0707a39c26364bca0c25",
+  "generator": 2,
+  "quality": "high",
+  "editions": [
+    {
+      "id": "index",
+      "file": "index.html",
+      "text": null,
+      "seed": 1
+    },
+    {
+      "id": "type-garden",
+      "file": "type-garden.html",
+      "text": "in bloom",
+      "seed": 7
+    },
+    {
+      "id": "sunlit-meadow",
+      "file": "sunlit-meadow.html",
+      "text": "in bloom",
+      "seed": 7
+    },
+    {
+      "id": "lotus-pond",
+      "file": "lotus-pond.html",
+      "text": "still water",
+      "seed": 11
+    },
+    {
+      "id": "night-bloom",
+      "file": "night-bloom.html",
+      "text": "night glow",
+      "seed": 9
+    },
+    {
+      "id": "sakura-wind",
+      "file": "sakura-wind.html",
+      "text": "sakura wind",
+      "seed": 14
+    },
+    {
+      "id": "desert-bloom",
+      "file": "desert-bloom.html",
+      "text": "arid bloom",
+      "seed": 19
+    },
+    {
+      "id": "studio",
+      "file": "studio.html",
+      "text": "mix & grow",
+      "seed": 23
+    }
+  ],
+  "viewports": [
+    {
+      "name": "1280x720",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "name": "390x844",
+      "width": 390,
+      "height": 844
+    }
+  ],
+  "timesMs": [
+    500,
+    3000,
+    8000
+  ],
+  "seasons": [
+    {
+      "season": "spring",
+      "viewport": "1280x720",
+      "timesMs": [
+        3000
+      ]
+    },
+    {
+      "season": "summer",
+      "viewport": "1280x720",
+      "timesMs": [
+        3000
+      ]
+    },
+    {
+      "season": "autumn",
+      "viewport": "1280x720",
+      "timesMs": [
+        3000
+      ]
+    },
+    {
+      "season": "winter",
+      "viewport": "1280x720",
+      "timesMs": [
+        3000
+      ]
+    }
+  ],
+  "playwright": "1.66.0",
+  "browser": {
+    "name": "chromium",
+    "version": "158.0.8127.108",
+    "args": [
+      "--disable-accelerated-2d-canvas",
+      "--disable-gpu",
+      "--force-color-profile=srgb"
+    ]
+  },
+  "os": {
+    "platform": "win32",
+    "release": "10.0.26300",
+    "arch": "x64"
+  },
+  "sha256": {
+    "index__1280x720__500ms.png": "3edd89f7ed71e72bbaed908155a29cc7666f5db8fde40223f003934bbdb051f4",
+    "index__1280x720__3000ms.png": "db69f52f82d30f6ab4a79d4623455c77375e17175a5aa50545813c93d2bec3ee",
+    "index__1280x720__8000ms.png": "a9747b19fb05ec5ddd5e299f6d825b07259661647eea1ca1995abb4871fe38a2",
+    "index__390x844__500ms.png": "7955e1dbcfba85660eb5eee52ee2fdbc6459fc76b3ca93f5cae536da742ce332",
+    "index__390x844__3000ms.png": "97eb57d4e44092099a4bd408e0eb112d3c60260cc66758338177c4b660288e77",
+    "index__390x844__8000ms.png": "1efbe707c42841931d90495c964719a7f0d5503cc7e7e4334c495d95c036c43d",
+    "type-garden__1280x720__500ms.png": "7807a935fe59ab6e97fd51abba1657dadf574274a33a13831dae47a3bed48c9d",
+    "type-garden__1280x720__3000ms.png": "e5aff5e5589f4f518c975eff3312bce97c18fe6a6bc7096f16341a27c8b47bc8",
+    "type-garden__1280x720__8000ms.png": "68d81e5b51b027e96a783585ef9e218148f7461a8a2223821a2324d9beed3d63",
+    "sunlit-meadow__1280x720__500ms.png": "9bf5e7b94c691c0ff2cea9255b9cce3ab4577808757cc16217c4c251d751d280",
+    "sunlit-meadow__1280x720__3000ms.png": "b429ecf5cb34ded621e7c34edbcc37c140d26559c96ae69918453ea7fc868531",
+    "sunlit-meadow__1280x720__8000ms.png": "678d7884f47681ee27d6ff0f8eea7c597d611827f4aa2c2294053ef1023dc213",
+    "lotus-pond__1280x720__500ms.png": "bee1d595314b8afb862509d0c2b3069b64e1970d9e384463f3954674bfe14bae",
+    "lotus-pond__1280x720__3000ms.png": "67f39afc466c2ea82bf0f52f1b2b682bd3bacd09d5eaaca9d70be9b22c736b9e",
+    "lotus-pond__1280x720__8000ms.png": "65f108f192d6f60a59508e2c80e6ce247af1d18b45cbbb43ef1468301481e967",
+    "night-bloom__1280x720__500ms.png": "b8e39b382d9e3d90a77742bf1ea2048b1263a671faf91f6f55c6f08315ca7253",
+    "night-bloom__1280x720__3000ms.png": "9e1ee8512c25ea7117cb538c6ab93b230838675db63853ed7a421aa5be2e7069",
+    "night-bloom__1280x720__8000ms.png": "2fe854b708e0bad79269da1bf39c8407ca3f2b9cc41226566e56a56f6d5a40a8",
+    "sakura-wind__1280x720__500ms.png": "71ade9730a424c492f19167ce6aaf1a52e8cabf65b07007ca2e6aadd052a8967",
+    "sakura-wind__1280x720__3000ms.png": "806a0715a7aa5fc93332e310d356cbd5d73b533b8f0bd9662014e048e7330e4a",
+    "sakura-wind__1280x720__8000ms.png": "c2fb413bc3ba57dc2ec2cc7117d811f02a86097cd6cdb240725ddceabadd85d5",
+    "desert-bloom__1280x720__500ms.png": "2febc2c4809b5e4ab8a7947c65b834edcc73d8b8d67064a4548b2dcb1dc840aa",
+    "desert-bloom__1280x720__3000ms.png": "a445110877f06af16e71547fd5420362c0043843bd0ab33c4b2c077361026f32",
+    "desert-bloom__1280x720__8000ms.png": "6ec727b15a245de1a6ef5bca9f41051d3ae0277e245050c186f17718beee06bb",
+    "studio__1280x720__500ms.png": "7a1ceb9587f23f67d307e1e6d9bd321a21cff60cd60aba1797abfef256654fe4",
+    "studio__1280x720__3000ms.png": "01babc164d7704af4525bea853999d922eaecfef5963201cc571858c2f25ad84",
+    "studio__1280x720__8000ms.png": "6516df76d2fbb411d3abadbb288923164b64c8ba4404e00bd80c027f8ac4f1b9",
+    "type-garden__390x844__500ms.png": "3d262c7eee2e66ecd13960f7769e14f5c534ab0764e17352f8dcb261de54410e",
+    "type-garden__390x844__3000ms.png": "8a343d28c84a64e3b3ce1a3ab5eb20d929fbd1ec8553f63fa7283b9c13422194",
+    "type-garden__390x844__8000ms.png": "0b159db2a306f72f6f1f822da3d597c1656aae411372ae990b73723dc1fd02dc",
+    "sunlit-meadow__390x844__500ms.png": "7a4e6b684c207126258dc1ea03f27c66dc5e51c0214febcfb0c60a6bd7655d21",
+    "sunlit-meadow__390x844__3000ms.png": "5076e673b313ae950552879184f04d03ab41c57fe8913b11bb94eabb85e431ee",
+    "sunlit-meadow__390x844__8000ms.png": "1f0adb591255454a52a78c668bc5d4c6e582b87d760c1333892064dd9865ee18",
+    "lotus-pond__390x844__500ms.png": "fd71b4bae2649f27b20a40892d06e40e6acca15073a64d9906d21df9c7d5825f",
+    "lotus-pond__390x844__3000ms.png": "cde4f41249cfec1fee5dd04ab8e23493012273872c2c4129879aa5ec92812097",
+    "lotus-pond__390x844__8000ms.png": "66be43d121bf43c45509e8e0ca0a27baeff4e460086956b1f54529306d4959c4",
+    "night-bloom__390x844__500ms.png": "0511d52e4cc48cfa4127ed21c85e0720eefcaeab5903e8b1d744c2e7c0b3d219",
+    "night-bloom__390x844__3000ms.png": "7a5c3abb7d42b222f58eb0091fa777fb3ea157921c37e3a67d8a3b2914f6fc09",
+    "night-bloom__390x844__8000ms.png": "323272875ff5e93e1928cb4221832535c0833beb2fafe73de490269f1712cacc",
+    "sakura-wind__390x844__500ms.png": "058d277a9c77b7a3216717651fdb7fafa120070c4909d27dfbfdc05febe8835c",
+    "sakura-wind__390x844__3000ms.png": "b73af174bb75073fd9d603e9a41886b85ae3a1ecf71b035a95895cb3faa52e00",
+    "sakura-wind__390x844__8000ms.png": "3143367d1b1f1cb0fab2b7cb36db185aa6af0087a0cb3d11a96fff74c53e560e",
+    "desert-bloom__390x844__500ms.png": "02c0adc7e76e3289d32d7cf42a06d65295b4d7d15d39e2db86e60f4281d830d3",
+    "desert-bloom__390x844__3000ms.png": "a8f58f2062d6986e607111043183dc1b4d01032beb4ed19292efc1b8394aa9f3",
+    "desert-bloom__390x844__8000ms.png": "34199dab1cb50d25d661dfedf2dd616c3168e8bfeebc8324d60155f052cac63f",
+    "studio__390x844__500ms.png": "2a292ae0ff6fa0c211e06174825fc88b9d4aeb585c1533a6639171592b770cdc",
+    "studio__390x844__3000ms.png": "f8f967da959e0bf36a47bd6e984b3bc2cffc6e04220e8fc95d3ba8a476decb0c",
+    "studio__390x844__8000ms.png": "629dab902250b6db9acfb43613b04f6de05ca98e1a069d014ab2d1decdc1e915",
+    "sakura-wind__spring__1280x720__3000ms.png": "e9e2785ac5678da277bf0797213247d554c333cfd46dd5664b27ddb51c361767",
+    "sakura-wind__summer__1280x720__3000ms.png": "d6bc5c6e6ad3ff21ca63d9c2c5d7bdd6c31ac3cf424916a63820b94269176b0c",
+    "sakura-wind__autumn__1280x720__3000ms.png": "c57cbc149dbe3e5f705f028f453681c113c0ca47c77ce1d3539f8715a31c8461",
+    "sakura-wind__winter__1280x720__3000ms.png": "3418ba9dd6476a8c116e7c732eebe3a68428983f721c42a40e10b86b4b109443",
+    "contact-sheet.png": "8de961461ed03ff561ebbfe2852716560854a439f5c727791327209043de1c2a"
+  }
+}
