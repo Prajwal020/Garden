@@ -1,0 +1,62 @@
+name: Linux baseline trial
+
+on:
+  push:
+    branches: [codex/garden-ci-trial]
+    paths: [.github/workflows/linux-trial.yml]
+
+permissions:
+  contents: read
+
+env:
+  PW_BUNDLED: '1'
+
+jobs:
+  webkit-autosave:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.66.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run test:compat -- --project=webkit --grep "autosave debounces" --repeat-each=5 --trace=retain-on-failure
+        env:
+          HOME: /root
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: webkit-autosave
+          path: test-results/
+
+  capture:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.66.0-noble
+    steps:
+      - uses: actions/checkout@v4
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: npm ci
+      - run: node scripts/capture-goldens.mjs --generator 1 --out tests/goldens/ci/v1
+      - run: node scripts/capture-goldens.mjs --generator 2 --out tests/goldens/ci/v2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-review
+          path: tests/goldens/ci/
+          if-no-files-found: error
+          retention-days: 14
+
+  compare:
+    needs: capture
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.66.0-noble
+    env:
+      GOLDENS_DIR: tests/goldens/ci
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update && apt-get install -y --no-install-recommends ffmpeg
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-review
+          path: tests/goldens/ci
+      - run: npm run test:golden -- --output=test-results/v1
+      - run: npm run test:golden:v2 -- --output=test-results/v2
+        if: ${{ !cancelled() }}
