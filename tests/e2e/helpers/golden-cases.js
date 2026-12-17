@@ -18,6 +18,8 @@ export const pixelArgs = [
   '--disable-gpu-compositing',
   '--disable-gpu-rasterization',
   '--num-raster-threads=1',
+  // Linux Chromium otherwise varied by four border pixels in Sakura summer.
+  ...(process.platform === 'linux' ? ['--disable-partial-raster','--disable-skia-runtime-opts'] : []),
   '--force-color-profile=srgb'
 ];
 
