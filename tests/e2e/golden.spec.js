@@ -18,6 +18,17 @@ test('seeded replay produces identical frames across two fresh loads', async ({ 
       });
       const page = await ctx.newPage();
       try {
+        if (process.platform === 'linux' && browser.browserType().name() === 'webkit') {
+          // Pin the canvas backend for repeat screenshots. Accelerated WebKit
+          // intermittently rounds the same Lotus Pond edge differently.
+          await page.addInitScript(() => {
+            const getContext = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function (type, options) {
+              if (type === '2d') options = { ...options, willReadFrequently: true };
+              return getContext.call(this, type, options);
+            };
+          });
+        }
         const res = await captureEditionFrames(page, getBaseUrl(baseURL), ed, vp, [500, 3000], {genVersion:1});
         const scene = await page.evaluate(() => {
           const tg = window.__tg;
