@@ -28,7 +28,9 @@ Chronology inspected from `git log` (`main` branch):
 | `sunlit-meadow.html` | 1,986 | 1,908 | 1,640 | 86.0% | `+311` / `-154` (`1,675` unchanged) |
 | `lotus-pond.html` | 2,124 | 2,030 | 1,646 | 81.1% | `+478` / `-183` (`1,646` unchanged) |
 
-Notice how `618becb:type-garden.html` defines **78 class/method blocks** (`constructor`, `setState`, `upd`, `buildDOM`, `updateUI`, `mount`, `spawnFly`, `flyOff`, `drawFlies`, `butterfly`, `faceTurn`, `h`, `spr`, `eo`, `eb`, `rng`, `bez`, `at`, `jit`, `path`, `backend`, `vine`, `curl`, `weave`, `layerAt`, `resize`, `mw`, `layoutCore`, `layout`, `liveInit`–`liveRose`, `syncVV`, `refocus`, `liveText`, `wither`, `inputDiff`, `key`, `mark`, `add`, `wordParams`, `grow`, `gen`, `genEnd`, `strokeRange`, `thorn`, `leaf`, `rose`, `frame`, `pal`, `mainState`, `paint`, `render`, `wpt`, `drawStem`, `drawEl`, `preset`, `buildPoster`, `posterFly`, `drawBg`, `bars`, `posterDraw`, `dl`, `savePNG`, `saveSVG`, `fname`, `zip`). Both `sunlit-meadow.html` and `lotus-pond.html` reuse that identical engine harness verbatim (replacing palette tables, `rose()`/`leaf()` accents, and growth species hooks), and the later editions in `16949a7` repeated **`72` common methods** (`5,756` duplicated line hits across the 8 HTML files documented in [AUDIT.md](AUDIT.md)).
+For each file, count every non-empty trimmed line that also occurs in a set of trimmed lines from `618becb:type-garden.html`. Repetitions count each time. The later audit records 72 common methods and 5,756 duplicate line occurrences across the eight original pages. Common boilerplate contributes to the totals.
+
+The overlap indicates extensive shared implementation. All three files entered the repository together. This history cannot establish which one came first, whether they used a common earlier source, or whether any code came from Akshat Agarwal’s original project. The [original site](https://type-garden.vercel.app/) is a credit reference. No upstream source comparison or permission is established here.
 
 Normalized statement matching (`split(/[\r\n;]+/)`, tokens `> 10` chars) against `618becb:type-garden.html` is high even after Phase 1 formatting changes split compact one-line methods into multi-line modules (`87/245` lines in [shell.js](../src/ui/shell.js), `56/167` in [organisms.js](../src/environment/organisms.js), `51/558` in [engine.js](../src/app/engine.js), `51/347` in [landing.js](../src/app/landing.js), `37/443` in [generator-v1.js](../src/core/generator-v1.js), `36/114` in [math.js](../src/core/math.js), `36/281` in [scene.js](../src/core/scene.js), `30/63` in [layout.js](../src/typography/layout.js), `22/66` in [rose.js](../src/botanicals/rose.js)).
 
@@ -36,9 +38,9 @@ Normalized statement matching (`split(/[\r\n;]+/)`, tokens `> 10` chars) against
 
 ## 3. Provenance Map of `src/` Modules
 
-### A. Modules directly extracted or adapted from the `618becb` remake engine
+### A. Modules with evidence of shared implementation in the initial HTML files
 
-These modules preserve identifiers, constants, algorithms, or control flow present in `618becb:type-garden.html` (`33d8d8c` refactor, with later Phases 2–7 extensions layered on top):
+The following links identify code to review. A match in an early file does not establish copyright ownership of a whole module. These modules preserve identifiers, constants, algorithms, or control flow present in `618becb:type-garden.html` (`33d8d8c` refactor, with later Phases 2–7 extensions layered on top):
 
 - **Core V1 geometry & math:** [generator-v1.js](../src/core/generator-v1.js) (`wordParams`, `grow`, `gen`, `genEnd`, `buildPoster` structure), [math.js](../src/core/math.js) (`spr`, `eo`, `eb`, `bez`, `at`, `jit`, `vine`, `curl`, `weave`, `layerAt`), [rng.js](../src/core/rng.js) (`h`, `mulberry32` matching `rng(seed)`).
 - **Scene playback & orchestration:** [engine.js](../src/app/engine.js) (V1 `frame`, `syncLetters`, `paint`, `posterDraw`, pointer/touch wiring), [scene.js](../src/core/scene.js) (`render`, `drawStem`, `drawEl`, `posterDraw` V1 loop), [wind.js](../src/environment/wind.js) (`updateLetterLeans` / V1 `wpt` bounce + cursor lean branch).
@@ -46,141 +48,76 @@ These modules preserve identifiers, constants, algorithms, or control flow prese
 - **Organisms & shared rendering:** [organisms.js](../src/environment/organisms.js) (`spawnFly`, `flyOff`, `drawFlies`, `butterfly`, `faceTurn`), [path.js](../src/render/path.js) (`path()` quadratic midpoint smoothers), [canvas-backend.js](../src/render/canvas-backend.js) (`backend(g)`), [svg-backend.js](../src/render/svg-backend.js) (XML backend port of `backend(g)`).
 - **Typography & browser input:** [layout.js](../src/typography/layout.js) (`mw`, `layoutCore` — untouched ratios `0.8`, `0.28`, `2.1`, `0.33`), [mobile-input.js](../src/ui/mobile-input.js) (`SENT = 0x200b`, `inputDiff`, `syncVV`, composition/touch handling), [shell.js](../src/ui/shell.js) & [garden.css](../styles/garden.css) (`[data-tg]` structure, CSS breakpoints, Poster shell), [local-tabs.js](../src/ui/local-tabs.js) (`?tglocal` `BroadcastChannel` cursor & gift roses from `liveLocal`/`livePeer`/`liveRose`), [zip.js](../src/export/zip.js) (`crc32`/`zip`/`dl` store-mode ZIP serializer).
 
-### B. Original editions, Studio, and Phase 1–7 engineering modules
+### B. Edition-specific code, Studio and later engineering work
 
 - **Original edition themes & procedural species (Prajwal, `618becb` & `16949a7`):** [wildflowers.js](../src/botanicals/wildflowers.js) & [sunlit-meadow.js](../src/themes/sunlit-meadow.js), [aquatics.js](../src/botanicals/aquatics.js) & [ripples.js](../src/environment/ripples.js) & [lotus-pond.js](../src/themes/lotus-pond.js), [nocturnal.js](../src/botanicals/nocturnal.js) & [night-bloom.js](../src/themes/night-bloom.js), [sakura.js](../src/botanicals/sakura.js) & [sakura-wind.js](../src/themes/sakura-wind.js), [desert.js](../src/botanicals/desert.js) & [desert-bloom.js](../src/themes/desert-bloom.js), [clover.js](../src/botanicals/clover.js), [studio.js](../src/themes/studio.js), [particles.js](../src/environment/particles.js) (spores, falling sakura petals, motes & object pooling), [landing.js](../src/app/landing.js), [index.html](../index.html), [landing.css](../styles/landing.css), [favicon.svg](../favicon.svg).
 - **Refactored runtime, Studio, V2 botanical engine, export & offline layers (Phases 1–7):** [clock.js](../src/core/clock.js), [loop.js](../src/core/loop.js), [quality.js](../src/core/quality.js), [registry.js](../src/core/registry.js), [generate.js](../src/core/generate.js), [generator-v2.js](../src/core/generator-v2.js), [composition.js](../src/core/composition.js), [reveal.js](../src/core/reveal.js), [flowers-v2.js](../src/botanicals/flowers-v2.js), [foliage-v2.js](../src/botanicals/foliage-v2.js), [planting.js](../src/environment/planting.js), [seasons.js](../src/environment/seasons.js), V2 `windOffset`/`breeze` in [wind.js](../src/environment/wind.js), [artwork.js](../src/render/artwork.js), [card.js](../src/render/card.js), [ink.js](../src/render/ink.js), [motifs.js](../src/render/motifs.js), [stage.js](../src/render/stage.js), [containers.js](../src/export/containers.js), [output.js](../src/export/output.js), [png.js](../src/export/png.js), [svg.js](../src/export/svg.js), [video.js](../src/export/video.js), [codec.js](../src/share/codec.js), `src/state/*` (`config.js`, `creative.js`, `design.js`, `history.js`, `projects.js`), [reflow.js](../src/typography/reflow.js), [charset.js](../src/typography/charset.js), [creative.js](../src/ui/creative.js), [editor.js](../src/ui/editor.js), [output.js (UI)](../src/ui/output.js), [projects.js](../src/ui/projects.js), [sw.js](../sw.js), `scripts/*`, `tests/*`.
 
 ---
 
-## 4. Questions You Must Answer Before Editing `LICENSE` / `NOTICE`
+## 4. GitHub licence detection
 
-1. **Origin of `618becb:type-garden.html`:** Was the JS engine inside `type-garden.html` written from scratch for the rebuild, or translated/adapted line-by-line from Akshat Agarwal's original Claude Design source (which shares the same method names `spr`, `eo`, `eb`, `h`, `rng`, `vine`, `curl`, `weave`, `layoutCore`, `wordParams`, `grow`, `gen`, `genEnd`, `liveInit`, `syncVV`, `inputDiff`, `rose`, `butterfly`, `posterDraw`, etc.)?
-2. **Upstream licence & permission:** Did Akshat Agarwal's original Type Garden publish an explicit open-source licence or grant written permission for a permissively licensed shared core, or was no upstream OSS licence stated?
-3. **Desired scope for original contributions:** If the shared `src/` core derives from the remake's Type Garden engine, do you want the MIT grant in `LICENSE` to apply strictly to your original themes, botanical species, V2/Studio/export/state modules, or keep the current repository layout without relicensing upstream logic?
+[GitHub’s documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository#detecting-a-license) describes how Licensee compares the licence file with known templates. The extra Scope preamble may result in an “Other” label. The label alone cannot establish authorship or permission.
 
----
+**Optional packaging change for either variant.** With Prajwal’s approval, retain the text in [LICENSE](../LICENSE) from the line `MIT License` through the end, including the copyright line. Move the scope statement to [NOTICE](../NOTICE) and the [README](../README.md) at the same time. This may improve detection. Review the scope independently of GitHub’s label.
 
-## 5. GitHub Licence Detection Note (`"Other"`)
+## 5. Proposed variants awaiting approval
 
-GitHub's licence detector (`Licensee`) compares `LICENSE` verbatim against standard OSI templates. Placing the 6-line `"Scope"` preamble at the top of [LICENSE](../LICENSE) makes automated tools classify the repository licence as **`Other`** rather than **`MIT`**.
+These are proposals only. For either variant, preserve the entire existing NOTICE suffix beginning with `Third-party materials retain their own terms.` including all eight font entries. Preserve the README’s credit and font links.
 
-To get clean **`MIT`** detection on GitHub under either variant below, put standard verbatim MIT text alone in `LICENSE` and keep the scope exclusion / provenance notes in `NOTICE` and [README.md](../README.md).
+### A. Prajwal independently authored the engine
 
----
-
-## 6. Ready-to-Apply Variants (Wait for Decision)
-
-### Variant A — If you confirm the shared engine is original
-
-Keep the current licence scope, and optionally replace `LICENSE` with verbatim standard MIT text while keeping the scope summary in `NOTICE` and `README.md`.
-
-**Proposed `LICENSE` (Variant A — standard MIT detected cleanly by GitHub):**
-
-```text
-MIT License
-
-Copyright (c) 2026 Prajwal
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-*(Or keep current `LICENSE` unchanged if "Other" on GitHub is acceptable.)*
-
-**Proposed `NOTICE` clarification (Variant A):**
+Keep the current scope. This choice needs no file changes unless the optional packaging change is requested. For that change, replace only the NOTICE prefix before the third-party paragraph with the following text.
 
 ```text
 Garden
 
-Prajwal created Sunlit Meadow, Lotus Pond, Night Bloom, Sakura Wind,
-Desert Bloom, Studio, and the shared V2/studio platform modules under
-the MIT License in LICENSE.
+The MIT License applies to Prajwal's original contributions to Sunlit
+Meadow, Lotus Pond, Night Bloom, Sakura Wind, Desert Bloom and Studio,
+including original shared code for those editions.
 
-Type Garden (type-garden.html, src/themes/type-garden.js, and
-src/botanicals/rose.js) is a remake/tribute inspired by Akshat Agarwal's
-Type Garden (https://type-garden.vercel.app/). That edition-specific
-remake artwork and preview media remain excluded from the MIT grant; no
-permission to reuse the upstream work is asserted.
-
-Third-party materials retain their own terms. Keep the existing font
-OFL entries below unchanged so check-notices.mjs remains valid:
-01  Bodoni Moda           fonts/bodonimoda-OFL.txt
-...
-08  Syne                  fonts/syne-OFL.txt
+Type Garden (type-garden.html) is a remake of Akshat Agarwal's Type Garden
+https://type-garden.vercel.app/
+The remake, its edition-specific artwork and previews, and all third-party
+materials are excluded. No permission to reuse the upstream work is asserted.
 ```
 
----
-
-### Variant B — If the shared V1 engine derives from the Type Garden remake
-
-Narrow your MIT grant explicitly to Prajwal's original editions' themes, species, Studio/creative/export/state modules, and V2 renderer; mark the extracted V1 engine/layout/input/butterfly/ZIP code as **derived from Akshat Agarwal's Type Garden remake (excluded from MIT)**; and contact Akshat Agarwal for explicit permission if you wish to distribute the derived shared core under MIT.
-
-Use standard MIT text (above) in `LICENSE` so tooling recognizes MIT for the eligible files, and update `NOTICE` / `README.md` as below:
-
-**Proposed `NOTICE` (Variant B):**
-
-```text
-Garden — Attribution, Scope & Derived Code Notice
-
-The MIT License in LICENSE applies ONLY to Prajwal's original
-contributions:
-- Edition themes and original species: Sunlit Meadow, Lotus Pond,
-  Night Bloom, Sakura Wind, Desert Bloom, Clover, and Studio
-  (src/themes/{sunlit-meadow,lotus-pond,night-bloom,sakura-wind,desert-bloom,studio}.js,
-  src/botanicals/{wildflowers,aquatics,nocturnal,sakura,desert,clover}.js,
-  src/environment/ripples.js)
-- Landing gallery (index.html, styles/landing.css, src/app/landing.js,
-  favicon.svg)
-- Original Phase 1–7 engineering modules authored by Prajwal: V2
-  botanical engine (src/core/generator-v2.js, src/botanicals/{flowers-v2,foliage-v2}.js,
-  src/render/{artwork,card,ink,motifs,stage}.js, windOffset in src/environment/wind.js),
-  Studio/creative/state/export/offline layers (src/core/{clock,loop,quality,registry,generate,composition,reveal}.js,
-  src/state/*, src/share/codec.js, src/typography/{reflow,charset}.js,
-  src/export/{containers,output,png,svg,video}.js, src/ui/{creative,editor,output,projects}.js,
-  src/environment/{particles,planting,seasons}.js, sw.js, scripts/*, tests/*).
-
-Derived / Excluded Core & Type Garden Remake:
-The Type Garden remake (type-garden.html, src/themes/type-garden.js,
-src/botanicals/rose.js) and the refactored V1 runtime code traced to
-the remake's HTML engine (sections of src/app/engine.js,
-src/core/{generator-v1,math,rng,scene}.js, src/botanicals/stems.js,
-src/environment/organisms.js, src/typography/layout.js,
-src/render/{canvas-backend,svg-backend,path}.js, src/export/zip.js,
-src/ui/{local-tabs,mobile-input,shell}.js, styles/garden.css) are
-derived from Akshat Agarwal's Type Garden (https://type-garden.vercel.app/).
-They are excluded from Prajwal's MIT grant; no permission to reuse or
-relicense upstream Type Garden code is asserted unless obtained from the
-original author.
-
-Third-party materials retain their own terms. Keep the existing font
-OFL entries below unchanged so check-notices.mjs remains valid:
-01  Bodoni Moda           fonts/bodonimoda-OFL.txt
-...
-08  Syne                  fonts/syne-OFL.txt
-```
-
-**Proposed `README.md` Licence note addition (Variant B):**
+Replace the first paragraph under README “Credits and license” with the following text.
 
 ```markdown
-## Credits and license
-
-Prajwal holds copyright only over original editions (`Sunlit Meadow`, `Lotus Pond`, `Night Bloom`, `Sakura Wind`, `Desert Bloom`), the gallery, and original Studio/V2/export/state modules (`LICENSE` — MIT).
-
-`Type Garden remake` (`type-garden.html`) and shared V1 engine modules refactored from it derive from [Akshat Agarwal’s Type Garden](https://type-garden.vercel.app/) and are excluded from the MIT grant (see `NOTICE`). Downstream users must obtain permission from Akshat Agarwal to reuse or distribute derived upstream code unless an upstream licence is confirmed.
+Prajwal created Sunlit Meadow, Lotus Pond, Night Bloom, Sakura Wind, Desert Bloom and Studio. The [MIT license](LICENSE) covers Prajwal’s original contributions to these editions, including original shared code. The Type Garden remake and third-party materials are excluded. See [NOTICE](NOTICE).
 ```
+
+### B. The engine derives from the remake
+
+Use this narrower scope only if Prajwal confirms derivation. Ask Akshat Agarwal for written permission covering reuse, distribution and any proposed relicensing of the relevant code. Record any permission and its conditions separately. No request has been sent.
+
+Replace the NOTICE prefix with the following text. If retaining a Scope preamble in LICENSE, replace its text with the same two scope paragraphs, omitting the Garden heading. Otherwise use the optional packaging change above.
+
+```text
+Garden
+
+The MIT License applies only to Prajwal's original themes and botanical
+species for Sunlit Meadow, Lotus Pond, Night Bloom, Sakura Wind and Desert
+Bloom, and to Prajwal's original Studio code. This grant excludes shared
+engine code, including engine code used by Studio.
+
+Type Garden (type-garden.html) is a remake of Akshat Agarwal's Type Garden
+https://type-garden.vercel.app/
+The shared engine derives from the remake. The engine, the remake, their
+derived portions in other files, remake-specific artwork and previews, and
+all third-party materials are excluded from this MIT grant. No permission
+to reuse or relicense upstream material is asserted.
+```
+
+Replace the first paragraph under README “Credits and license” with the following text.
+
+```markdown
+The [MIT license](LICENSE) covers only Prajwal’s original themes and botanical species for Sunlit Meadow, Lotus Pond, Night Bloom, Sakura Wind and Desert Bloom, and Prajwal’s original Studio code. The shared engine derives from the Type Garden remake and is excluded, including where Studio uses it. See [NOTICE](NOTICE).
+```
+
+## 6. Questions for Prajwal
+
+1. Was the engine in `618becb:type-garden.html` independently written, based on an earlier shared implementation, or adapted from another source? Are there earlier files or commits that establish this?
+2. If code was adapted, which portions were reused and what licence or written permission applies? Does it cover distribution or relicensing?
+3. Which scope should apply, A or B? Should the Scope preamble stay in LICENSE or move to NOTICE and the README?
