@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
-      - run: npm run test:compat -- --project=webkit --grep "autosave debounces" --repeat-each=5 --trace=retain-on-failure
+      - run: npm run test:compat -- --project=webkit --grep "autosave debounces|seeded replay" --repeat-each=5 --trace=retain-on-failure
         env:
           HOME: /root
       - uses: actions/upload-artifact@v4
@@ -34,6 +34,29 @@ jobs:
       - uses: actions/checkout@v4
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: npm ci
+      - name: Measure mobile text layout
+        run: |
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import config from './playwright.config.js';
+          import setup from './tests/global-setup.mjs';
+          import {EDITIONS, VIEWPORTS, captureEditionFrames} from './tests/e2e/helpers/garden-harness.js';
+          import {pixelArgs} from './tests/e2e/helpers/golden-cases.js';
+          const stop = await setup();
+          const browser = await chromium.launch({...config.use.launchOptions,args:pixelArgs});
+          try {
+            const vp = VIEWPORTS[1];
+            const page = await browser.newPage({viewport:{width:vp.width,height:vp.height},deviceScaleFactor:1,hasTouch:true});
+            const ed = EDITIONS.find(e=>e.id==='sunlit-meadow');
+            await captureEditionFrames(page,process.env.PW_BASE_URL,ed,vp,[3000],{genVersion:2});
+            console.log('MEADOW',browser.version(),await page.evaluate(()=>{
+              const app=window.__tg;
+              const advances = [...app.state.liveText].map(ch=>app.mw(ch));
+              const size = app.W*.8/advances.reduce((a,b)=>a+b);
+              return JSON.stringify({font:app.F,loaded:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),size,threshold:app.H*.10,lines:app.letters.map(l=>l.line),advances});
+            }));
+          } finally {await browser.close();await stop()}
+          JS
       - run: node scripts/capture-goldens.mjs --generator 1 --out tests/goldens/ci/v1
       - run: node scripts/capture-goldens.mjs --generator 2 --out tests/goldens/ci/v2
       - uses: actions/upload-artifact@v4
