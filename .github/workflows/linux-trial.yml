@@ -1,4 +1,4 @@
-name: Linux baseline trial
+name: WebKit replay diagnosis
 
 on:
   push:
@@ -8,9 +8,6 @@ on:
 permissions:
   contents: read
 
-env:
-  PW_BUNDLED: '1'
-
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -18,11 +15,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [interpreter, readback, raf]
+        mode: [cpu, threads, canvas]
     steps:
       - uses: actions/checkout@v4
       - run: npm ci
-      - name: Isolate replay variance on the first and second timestamps
+      - name: Isolate replay variance on the Lotus Pond at 500 ms
         env:
           HOME: /root
           MODE: ${{ matrix.mode }}
@@ -35,29 +32,24 @@ jobs:
           import {EDITIONS, VIEWPORTS, captureEditionFrames,diffPngBuffers} from './tests/e2e/helpers/garden-harness.js';
           const stop = await setup();
           const env = { ...process.env };
-          if (env.MODE==='interpreter') env.JSC_useJIT='false';
+          if (env.MODE!=='canvas') env.WEBKIT_SKIA_ENABLE_CPU_RENDERING='1';
+          if (env.MODE==='threads') {env.WEBKIT_SKIA_CPU_PAINTING_THREADS='1';env.WEBKIT_SKIA_GPU_PAINTING_THREADS='0'}
           const browser=await webkit.launch({env});
           const vp=VIEWPORTS[0];
           let mismatches=0;
           const refs={};
           try {
-            for(let i=0;i<12;i++) {
+            for(let i=0;i<24;i++) {
               const page=await browser.newPage({viewport:{width:vp.width,height:vp.height},deviceScaleFactor:1,hasTouch:false});
-              const screenshot=page.screenshot.bind(page);
-              page.screenshot=async options=>{
-                if(env.MODE==='raf') await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
-                if(env.MODE==='readback') await page.evaluate(()=>window.__tg.g.getImageData(0,0,1,1));
-                const stats=await page.evaluate(()=>{
-                  const app=window.__tg;
-                  const geometry=JSON.stringify([app.Sd,app.cx,app.cy,app.letters.map(l=>[l.x,l.y,l.tw,l.birth,l.tb,l.els])]);
-                  return {geometry,rgba:app.lt};
-                });
-                console.log('CANVAS',i,createHash('sha256').update(stats.geometry).digest('hex').slice(0,10),stats.rgba);
-                return screenshot(options);
-              };
-              const {shots}=await captureEditionFrames(page,process.env.PW_BASE_URL,EDITIONS[3],vp,[500,3000],{genVersion:1});
+              if(env.MODE==='canvas')await page.addInitScript(()=>{
+                const ctx=HTMLCanvasElement.prototype.getContext;
+                HTMLCanvasElement.prototype.getContext=function(type,opts){
+                  return ctx.call(this,type,type==='2d'?{...opts,willReadFrequently:true}:opts);
+                };
+              });
+              const {shots}=await captureEditionFrames(page,process.env.PW_BASE_URL,EDITIONS[3],vp,[500],{genVersion:1});
               await page.close();
-              for(const ms of [500,3000]) {
+              for(const ms of [500]) {
                 const s=shots[ms], ref=refs[ms]??=s;
                 const diff=diffPngBuffers(ref,s,8);
                 const img=PNG.sync.read(s), a=PNG.sync.read(ref);
@@ -74,37 +66,3 @@ jobs:
           console.log('MISMATCHES',mismatches);
           if(mismatches)process.exitCode=1;
           JS
-
-  capture:
-    runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.66.0-noble
-    steps:
-      - uses: actions/checkout@v4
-      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - run: npm ci
-      - run: node scripts/capture-goldens.mjs --generator 2 --out tests/goldens/ci/v2
-      - run: node scripts/capture-goldens.mjs --generator 1 --out tests/goldens/ci/v1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linux-review
-          path: tests/goldens/ci/
-          if-no-files-found: error
-          retention-days: 14
-
-  compare:
-    needs: capture
-    runs-on: ubuntu-latest
-    container: mcr.microsoft.com/playwright:v1.66.0-noble
-    env:
-      GOLDENS_DIR: tests/goldens/ci
-    steps:
-      - uses: actions/checkout@v4
-      - run: apt-get update && apt-get install -y --no-install-recommends ffmpeg
-      - run: npm ci
-      - uses: actions/download-artifact@v4
-        with:
-          name: linux-review
-          path: tests/goldens/ci
-      - run: npm run test:golden -- --output=test-results/v1
-      - run: npm run test:golden:v2 -- --output=test-results/v2
-        if: ${{ !cancelled() }}
