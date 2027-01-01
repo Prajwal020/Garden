@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { PNG } from 'pngjs';
-import { installFontRoutes, installVirtualClock } from './helpers/garden-harness.js';
+import { installVirtualClock } from './helpers/garden-harness.js';
 
 const choose = (page, name, value) => page.locator('#make-' + name).selectOption(value);
 const at = (page, ms) => page.evaluate(t => { window.__tgClock.set(t); window.__tg.frame(); }, ms);
@@ -11,7 +11,6 @@ const output = page => page.locator('.output');
 const showOutput = page => page.locator('[data-send]').click();
 
 async function visit(page, path = '/studio.html') {
-  await installFontRoutes(page);
   await installVirtualClock(page,0);
   await page.goto(process.env.PW_BASE_URL + path);
   await page.evaluate(() => document.fonts.ready);

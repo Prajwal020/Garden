@@ -1,14 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { EDITIONS, installFontRoutes, installVirtualClock } from './helpers/garden-harness.js';
+import { EDITIONS, installVirtualClock } from './helpers/garden-harness.js';
 
 test('standalone pages load from file and every garden supports planting and Poster', async ({ page }) => {
   execFileSync(process.execPath, ['scripts/build.mjs']);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
-  await installFontRoutes(page);
   await installVirtualClock(page, 2500);
   for (const ed of EDITIONS) {
     await page.goto(pathToFileURL('dist/' + ed.file).href);
@@ -50,7 +49,6 @@ test('Back returns to the gallery by keyboard and touch without covering Studio'
   for (const width of [1280, 390, 320]) {
     const touch = width < 500;
     const page = await browser.newPage({ viewport: { width, height: 720 }, hasTouch: touch });
-    await installFontRoutes(page);
     await installVirtualClock(page);
     const base = process.env.PW_BASE_URL;
     await page.goto(base + '/studio.html');
@@ -70,7 +68,6 @@ test('Back returns to the gallery by keyboard and touch without covering Studio'
 test('local tabs share blooms and cursors only when opted in', async ({ context }) => {
   const [first, second, other] = await Promise.all(['?tglocal', '?tglocal', ''].map(async query => {
     const page = await context.newPage();
-    await installFontRoutes(page);
     await installVirtualClock(page, 2500);
     await page.goto(process.env.PW_BASE_URL + '/type-garden.html' + query);
     return page;
@@ -85,7 +82,6 @@ test('local tabs share blooms and cursors only when opted in', async ({ context 
 });
 
 test('registered clover draws through Studio generation and both backends', async ({ page }) => {
-  await installFontRoutes(page);
   await installVirtualClock(page, 2500);
   await page.goto(process.env.PW_BASE_URL + '/studio.html');
   // With a paused clock, a frame requested before the font loads is skipped.

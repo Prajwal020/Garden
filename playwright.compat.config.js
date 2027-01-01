@@ -6,7 +6,7 @@ import base from './playwright.config.js';
 export default defineConfig({
   ...base,
   use: { headless: true },
-  grepInvert: /matches phase0 goldens/,
+  grepInvert: /matches (?:phase0|v2) goldens/,
   projects: ['firefox', 'webkit'].map(browserName => ({
     name: browserName,
     use: { browserName }

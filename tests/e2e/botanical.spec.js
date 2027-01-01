@@ -1,9 +1,8 @@
 import { test, expect } from '@playwright/test';
-import { EDITIONS, installFontRoutes, installVirtualClock } from './helpers/garden-harness.js';
+import { EDITIONS, installVirtualClock } from './helpers/garden-harness.js';
 
 const button = (page,name) => page.getByRole('button',{name,exact:true});
 async function visit(page) {
-  await installFontRoutes(page);
   await installVirtualClock(page,2000);
 }
 const frame = (page,t) => page.evaluate(ms => {

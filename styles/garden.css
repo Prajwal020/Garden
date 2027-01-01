@@ -155,7 +155,7 @@ html[data-touch] [data-tg="app"] {
   transition: var(--tg-mode-btn-tr, opacity 0.15s ease, background 0.15s ease, color 0.15s ease);
 }
 
-.projects, .project-notice {
+.projects, .project-notice, .font-notice {
   background: #141617;
   color: #f6f5ed;
   border: 1px solid #424542;
@@ -236,6 +236,24 @@ html[data-touch] [data-tg="app"] {
   pointer-events: none;
 }
 .project-notice:empty { display: none; }
+.font-notice {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  z-index: 6;
+  pointer-events: none;
+}
+.font-notice[hidden] { display: none !important; }
+@media (max-width: 600px) {
+  .font-notice { bottom: calc(108px + env(safe-area-inset-bottom)); }
+}
 @media (pointer: coarse) {
   .projects button, .projects input { min-height: 44px; }
   .projects input { font-size: 16px; }

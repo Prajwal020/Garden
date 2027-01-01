@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  fast:
+    name: Fast checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  e2e-chromium:
+    name: Chromium E2E
+    needs: fast
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+    env:
+      PW_BUNDLED: '1'
+      REQUIRE_FFPROBE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+      - run: npm ci
+      - name: Run Chromium E2E and required V1 and V2 visual tests
+        env:
+          GOLDENS_DIR: tests/goldens/ci
+        run: |
+          test -s "$GOLDENS_DIR/v1/manifest.json"
+          test -s "$GOLDENS_DIR/v2/manifest.json"
+          test -s tests/e2e/golden.spec.js
+          test -s tests/e2e/golden-v2.spec.js
+          npx playwright test --forbid-only
+      - name: Upload Playwright report and diff artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-chromium-artifacts
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  compat:
+    name: Firefox and WebKit compat
+    needs: fast
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+    env:
+      PW_BUNDLED: '1'
+      REQUIRE_FFPROBE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: apt-get update && apt-get install -y --no-install-recommends ffmpeg
+      - run: npm ci
+      - run: npm run test:compat
+        env:
+          # Firefox requires HOME to belong to the container user.
+          HOME: /root
+      - name: Upload compat artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-compat-artifacts
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14

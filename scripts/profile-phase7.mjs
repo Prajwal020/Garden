@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import config from '../playwright.config.js';
 import setup from '../tests/global-setup.mjs';
-import { EDITIONS, installFontRoutes } from '../tests/e2e/helpers/garden-harness.js';
+import { EDITIONS } from '../tests/e2e/helpers/garden-harness.js';
 
 const stop = await setup();
 const browser = await chromium.launch(config.use.launchOptions);
@@ -10,7 +10,6 @@ try {
   for (const rate of [1,4]) for (const { file,text,seed } of EDITIONS) {
     const page = await browser.newPage({viewport:{width:1280,height:720},deviceScaleFactor:1});
     const session = await page.context().newCDPSession(page);
-    if (process.argv.includes('--before')) await installFontRoutes(page);
     if (rate>1) await session.send('Emulation.setCPUThrottlingRate',{rate});
     await page.addInitScript(()=>{
       // Record the first painted specimen rather than the blank canvas background.

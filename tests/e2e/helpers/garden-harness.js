@@ -1,18 +1,4 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
-
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const FONTS_DIR = path.join(ROOT, 'tests', 'fixtures', 'fonts');
-
-let fontManifest = null;
-function getFontManifest() {
-  if (!fontManifest) {
-    fontManifest = JSON.parse(fs.readFileSync(path.join(FONTS_DIR, 'manifest.json'), 'utf8'));
-  }
-  return fontManifest;
-}
 
 export const EDITIONS = [
   { id: 'index', file: 'index.html', text: null, seed: 1 },
@@ -32,35 +18,6 @@ export const VIEWPORTS = [
 
 export const TIMES_MS = [500, 3000, 8000];
 export const MAX_DIFF_PCT = 0.5;
-
-export async function installFontRoutes(page) {
-  const m = getFontManifest();
-  await page.route(/^https:\/\/fonts\.googleapis\.com\/.*/, async route => {
-    const url = route.request().url();
-    const css = m.css[url] || Object.values(m.css)[0] || '';
-    await route.fulfill({
-      status: 200,
-      contentType: 'text/css; charset=utf-8',
-      headers: { 'access-control-allow-origin': '*' },
-      body: css
-    });
-  });
-  await page.route(/^https:\/\/fonts\.gstatic\.com\/.*/, async route => {
-    const url = route.request().url();
-    const fname = m.files[url];
-    if (!fname) {
-      await route.abort();
-      return;
-    }
-    const buf = fs.readFileSync(path.join(FONTS_DIR, fname));
-    await route.fulfill({
-      status: 200,
-      contentType: 'font/woff2',
-      headers: { 'access-control-allow-origin': '*' },
-      body: buf
-    });
-  });
-}
 
 export async function installVirtualClock(page, startMs = 0) {
   await page.addInitScript(initial => {
@@ -95,14 +52,13 @@ async function advanceVirtualTime(page, isIndex, deltaMs) {
   }, { isIndexPage: isIndex, ms: deltaMs });
 }
 
-export async function captureEditionFrames(page, baseUrl, ed, vp, timesMs = TIMES_MS) {
+export async function captureEditionFrames(page, baseUrl, ed, vp, timesMs = TIMES_MS, { genVersion = 1, season } = {}) {
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
   page.on('console', msg => {
     if (msg.type() === 'error') errors.push(msg.text());
   });
 
-  await installFontRoutes(page);
   await installVirtualClock(page, 0);
 
   const url = ed.id === 'index'
@@ -118,11 +74,21 @@ export async function captureEditionFrames(page, baseUrl, ed, vp, timesMs = TIME
       if (window.__tgIndex) window.__tgIndex.resize();
     });
   } else if (ed.text) {
-    // Phase 0 captured the original generator. Keep its pixels independent of new-project defaults.
-    await page.evaluate(() => window.__tg.upd({genVersion:1}));
+    await page.waitForFunction(() => window.__tg?.fontReady);
+    await page.evaluate(({genVersion,season}) => {
+      const app = window.__tg;
+      if (genVersion === 1) app.upd({genVersion:1});
+      if (app.state.genVersion !== genVersion) {
+        throw Error(`Expected generator ${genVersion}, got ${app.state.genVersion}`);
+      }
+      app.setQuality('high');
+      if (season) app.upd({season, palette:app.theme.seasons[season].palette});
+      if (app.quality.mode !== 'high' || app.quality.active !== 'high' ||
+          (season && app.state.season !== season)) throw Error('Incorrect capture settings');
+    }, {genVersion,season});
     if (ed.id === 'studio') {
       await page.keyboard.press('Enter');
-      if (vp.width < 500) {
+      if (genVersion === 1 && vp.width < 500) {
         const tog = page.locator('[data-tg="studio-toggle"]');
         // Return focus to Edit as in the original mobile capture.
         await tog.click();
@@ -135,10 +101,14 @@ export async function captureEditionFrames(page, baseUrl, ed, vp, timesMs = TIME
         await page.keyboard.press('Space');
         // Space on the focused Studio toggle opened the old drawer. Dismiss
         // the modal sheet so the following keys still reach the canvas.
-        if (ed.id === 'studio' && vp.width < 500 && await page.locator('.editor').isVisible()) {
+        if (genVersion === 1 && ed.id === 'studio' && vp.width < 500 && await page.locator('.editor').isVisible()) {
           await page.keyboard.press('Escape');
         }
       } else await page.keyboard.type(ch, { delay: 0 });
+    }
+    if (genVersion === 2) {
+      const typed = await page.evaluate(() => window.__tg.state.liveText);
+      if (typed !== ed.text) throw Error(`Unexpected text in ${ed.id}: ${JSON.stringify(typed)}`);
     }
   }
 
@@ -156,11 +126,22 @@ export async function captureEditionFrames(page, baseUrl, ed, vp, timesMs = TIME
   return { shots, errors };
 }
 
-export function diffPngBuffers(bufA, bufB, channelThreshold = 8, exclude = null) {
+export function diffPngBuffers(bufA, bufB, channelThreshold = 8, exclude = null, renderDiff = false) {
   const imgA = PNG.sync.read(bufA);
   const imgB = PNG.sync.read(bufB);
   if (imgA.width !== imgB.width || imgA.height !== imgB.height) {
+    let image;
+    if (renderDiff) {
+      const width = Math.max(imgA.width,imgB.width), height = Math.max(imgA.height,imgB.height);
+      const pad = source => {
+        const target = new PNG({width,height});
+        PNG.bitblt(source,target,0,0,source.width,source.height,0,0);
+        return PNG.sync.write(target);
+      };
+      image = diffPngBuffers(pad(imgA),pad(imgB),channelThreshold,exclude,true).image;
+    }
     return {
+      image,
       widthMatch: false,
       widthA: imgA.width,
       heightA: imgA.height,
@@ -171,6 +152,7 @@ export function diffPngBuffers(bufA, bufB, channelThreshold = 8, exclude = null)
       diffPct: 100
     };
   }
+  const diff = renderDiff ? new PNG({ width:imgA.width, height:imgA.height }) : null;
   let totalPixels = 0;
   let diffPixels = 0;
   for (let i = 0; i < imgA.data.length; i += 4) {
@@ -182,9 +164,15 @@ export function diffPngBuffers(bufA, bufB, channelThreshold = 8, exclude = null)
     const da = Math.abs(imgA.data[i + 3] - imgB.data[i + 3]);
     if (dr > channelThreshold || dg > channelThreshold || db > channelThreshold || da > channelThreshold) {
       diffPixels++;
+      if (diff) diff.data.writeUInt32BE(0xff1744ff,i);
+    } else if (diff) {
+      const gray = Math.round((imgA.data[i]+imgA.data[i+1]+imgA.data[i+2])/6);
+      diff.data[i] = diff.data[i+1] = diff.data[i+2] = gray;
+      diff.data[i+3] = 255;
     }
   }
   return {
+    image: diff && PNG.sync.write(diff),
     widthMatch: true,
     diffPixels,
     totalPixels,

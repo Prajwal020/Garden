@@ -6,14 +6,37 @@ const relief = [];
 const bladeEdge = points(12);
 const midrib = points(4);
 const vein = points(3);
+const stemColors = new WeakMap();
+
+function stemPalette(e, C, cactus) {
+  let slot = stemColors.get(e);
+  if (!slot || slot.blue !== C.blue || slot.vein !== C.vein || slot.cactus !== cactus) {
+    const ink0 = mix(C.blue, C.vein, .22 + e.tone * .11);
+    const ink1 = mix(C.blue, C.vein, .08 + e.tone * .11);
+    const ridgeMix = cactus ? .48 : .31;
+    slot = {
+      blue: C.blue, vein: C.vein, cactus,
+      ink0, ink1,
+      ridge0: mix(ink0, '#fff6cf', ridgeMix),
+      ridge1: mix(ink1, '#fff6cf', ridgeMix),
+      shadow0: cactus ? mix(ink0, '#10191a', .35) : '',
+      shadow1: cactus ? mix(ink1, '#10191a', .35) : ''
+    };
+    stemColors.set(e, slot);
+  }
+  return slot;
+}
 
 export function shadeStem(B, P, from, to, width, e, scene, layer) {
   const { C, theme } = scene;
   const cactus = theme.stem.style === 'desert';
   const widthAt = u => width*(cactus ? 1.56-u*.29 : .98-u*.51);
-  const ink = mix(C.blue, C.vein, (layer ? .08 : .22) + e.tone*.11);
-  // Short overlapping strokes taper the stem from root to node.
-  const steps = Math.ceil((to-from)*5);
+  const colors = stemPalette(e, C, cactus);
+  const ink = layer ? colors.ink1 : colors.ink0;
+  // Short overlapping strokes taper the stem from root to node. Keep High/Ultra at 5 steps.
+  const detail = B.detail ?? 1;
+  const stepDensity = detail >= 3 ? 1 : detail === 2 ? 2 : 5;
+  const steps = Math.max(1, Math.ceil((to-from)*stepDensity));
   for (let i=0; i<steps; i++) {
     const u = from + (to-from)*i/steps;
     strokeRange(B,P,u,from+(to-from)*(i+1)/steps,ink,widthAt(u));
@@ -24,14 +47,14 @@ export function shadeStem(B, P, from, to, width, e, scene, layer) {
       ridge[i][0] = P[i][0]-widthAt(i/(P.length-1))*.19;
       ridge[i][1] = P[i][1]-width*.1;
     }
-    strokeRange(B,ridge,from,to,mix(ink,'#fff6cf',cactus ? .48 : .31),width*(cactus ? .16 : .12));
+    strokeRange(B,ridge,from,to,layer ? colors.ridge1 : colors.ridge0,width*(cactus ? .16 : .12));
     if (cactus && (B.effects ?? 2) > 1) {
       const shadow = B.immediate ? ridge : points(P.length);
       for (let i=0; i<P.length; i++) {
         shadow[i][0] = P[i][0]+width*.32;
         shadow[i][1] = P[i][1];
       }
-      strokeRange(B,shadow,from,to,mix(ink,'#10191a',.35),width*.15);
+      strokeRange(B,shadow,from,to,layer ? colors.shadow1 : colors.shadow0,width*.15);
     }
   }
 }

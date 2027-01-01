@@ -1,10 +1,23 @@
 import { h } from '../core/rng.js';
+import { points } from '../render/path.js';
+
+const petalShape = points(6);
 
 export function drawPetalShape(B, x, y, s, rot, col) {
   const cr = Math.cos(rot);
   const sr = Math.sin(rot);
-  const T = (lx, ly) => [x + (lx * cr - ly * sr) * s, y + (lx * sr + ly * cr) * s];
-  B.fill([T(0, -0.55), T(-0.42, -0.1), T(-0.28, 0.55), T(0, 0.36), T(0.28, 0.55), T(0.42, -0.1)], col);
+  const pts = B.immediate ? petalShape : points(6);
+  const set = (i, lx, ly) => {
+    pts[i][0] = x + (lx * cr - ly * sr) * s;
+    pts[i][1] = y + (lx * sr + ly * cr) * s;
+  };
+  set(0, 0, -0.55);
+  set(1, -0.42, -0.1);
+  set(2, -0.28, 0.55);
+  set(3, 0, 0.36);
+  set(4, 0.28, 0.55);
+  set(5, 0.42, -0.1);
+  B.fill(pts, col);
 }
 
 /**

@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 import { mkdir, writeFile } from 'node:fs/promises';
 import config from '../playwright.config.js';
 import setup from '../tests/global-setup.mjs';
-import { EDITIONS, installFontRoutes, installVirtualClock } from '../tests/e2e/helpers/garden-harness.js';
+import { EDITIONS, installVirtualClock } from '../tests/e2e/helpers/garden-harness.js';
 
 const dir = 'docs/previews/social';
 await mkdir(dir, { recursive:true });
@@ -10,7 +10,6 @@ const browser = await chromium.launch(config.use.launchOptions);
 const stop = await setup();
 try {
   const page = await browser.newPage({viewport:{width:1200,height:630}});
-  await installFontRoutes(page);
   await installVirtualClock(page, 3000);
   for (const {file,id,seed,text} of EDITIONS) {
     await page.goto(process.env.PW_BASE_URL + '/' + file + '?tgtest=1&tgseed=' + seed);

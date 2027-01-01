@@ -5,11 +5,25 @@ export function smooth(t) {
   return u*u*(3-2*u);
 }
 
+const HASH_CACHE_SIZE = 1024;
+const hashKeys = new Float64Array(HASH_CACHE_SIZE).fill(NaN);
+const hashVals = new Float64Array(HASH_CACHE_SIZE);
+
+function cachedHash(i) {
+  const slot = i & (HASH_CACHE_SIZE - 1);
+  if (hashKeys[slot] === i) return hashVals[slot];
+  const val = h(i);
+  hashKeys[slot] = i;
+  hashVals[slot] = val;
+  return val;
+}
+
 // A travelling field of smoothly interpolated gusts shared by neighbouring
 // leaves and their parent stems. A poster follows a closed path in the field.
 function breeze(q) {
   const i = Math.floor(q);
-  return 2*(h(i) + (h(i+1)-h(i))*smooth(q-i))-1;
+  const h0 = cachedHash(i);
+  return 2 * (h0 + (cachedHash(i + 1) - h0) * smooth(q - i)) - 1;
 }
 
 export function windOffset(scene, x, y, t) {
@@ -65,6 +79,10 @@ export function warpPath(scene, l, e, now, jitter, out) {
   const gain = theme.stem.style === 'desert' ? .014 : .053;
   const amount = theme.sway ? Number(scene.sway ?? 1) : .65;
   const jitterX = jitter?.[0] ?? 0, jitterY = jitter?.[1] ?? 0;
+  const seedOff = v2 ? (scene.seed ?? 0) % 8191 : 0;
+  const phase = v2 ? (scene.period ? now / scene.period * Math.PI * 2 : now / 1000 * ((design?.windSpeed ?? 100) / 100)) : 0;
+  const wave = v2 && scene.period ? Math.sin(phase) : phase;
+  const slow = v2 && scene.period ? Math.cos(phase) : phase * 0.63;
 
   for (let i=0; i<out.length; i++) {
     const p = e.pts?.[i];
@@ -78,7 +96,8 @@ export function warpPath(scene, l, e, now, jitter, out) {
 
     if (v2) {
       const reach = Math.min(1.8,Math.abs(l.y - .25*S - y)/S);
-      const drift = windOffset(scene,x,y,now)*gain*amount*reach*S;
+      const q = x / S * .82 + y / S * .27 + seedOff;
+      const drift = (breeze(q - wave) * .73 + breeze(q * 1.83 - slow + 13) * .27) * gain * amount * reach * S;
       x += drift*cos;
       y += drift*sin;
     } else if (scene.sway && theme.sway && now != null) {

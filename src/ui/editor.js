@@ -38,6 +38,7 @@ export function mountEditor(engine) {
     <div class="sections">
       ${group('Text', `
         <div class="words"><textarea data-key="liveText" aria-label="Garden text" rows="2" maxlength="${MAX_TEXT}" placeholder="Type to grow…"></textarea>${reset('liveText','Garden text')}</div>
+        <p class="font-notice-inline" hidden></p>
         <div class="space">${action('sample','Sample text')}</div>
         ${select('fontId','Typeface',theme.fonts)}
         ${sliders('size','fit','weight','spacing','leading','align','x','y')}
@@ -74,6 +75,12 @@ export function mountEditor(engine) {
   document.body.append(panel);
   const syncCreative = mountCreative(engine,panel);
   const q = sel => panel.querySelector(sel);
+  const fontInline = q('.font-notice-inline');
+  function syncFontNote(unsupported, message = '') {
+    fontInline.hidden = !unsupported;
+    const text = unsupported ? message : '';
+    if (fontInline.textContent !== text) fontInline.textContent = text;
+  }
   const act = name => q('[data-edit="' + name + '"]');
   const message = text => { q('[role=status]').textContent = text; };
   const controls = [...panel.querySelectorAll('[data-key]')];
@@ -172,6 +179,7 @@ export function mountEditor(engine) {
     for (const el of plants) el.setAttribute('aria-pressed',s.species.includes(el.dataset.plant));
     act('undo').disabled = !engine.history.past.length;
     act('redo').disabled = !engine.history.future.length;
+    engine.syncFontNote?.();
     updateTime();
   }
 
@@ -231,7 +239,7 @@ export function mountEditor(engine) {
   act('close').onclick = close;
   act('export').onclick = () => engine.output.open();
   return {
-    compact, open, sync, updateTime, bounds: () => panel.getBoundingClientRect(), get visible() { return panel.open; },
+    compact, open, sync, syncFontNote, updateTime, bounds: () => panel.getBoundingClientRect(), get visible() { return panel.open; },
     destroy() {
       window.removeEventListener('keydown',escape);
       compact.removeEventListener('change',resize);
