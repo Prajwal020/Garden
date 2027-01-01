@@ -18,7 +18,7 @@
     "goldens:v2:check": "node scripts/capture-goldens.mjs --generator 2 --check"
   },
   "devDependencies": {
-    "@playwright/test": "^1.59.0",
+    "@playwright/test": "^1.66.1",
     "pngjs": "^7.0.0"
   }
 }
