@@ -18,8 +18,8 @@ jobs:
     name: Fast checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -36,7 +36,7 @@ jobs:
       PW_BUNDLED: '1'
       REQUIRE_FFPROBE: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install FFmpeg
         run: apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
       - run: npm ci
@@ -51,7 +51,7 @@ jobs:
           npx playwright test --forbid-only
       - name: Upload Playwright report and diff artifacts
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-chromium-artifacts
           path: |
@@ -70,7 +70,7 @@ jobs:
       PW_BUNDLED: '1'
       REQUIRE_FFPROBE: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install FFmpeg
         run: apt-get update && apt-get install -y --no-install-recommends ffmpeg
       - run: npm ci
@@ -80,7 +80,7 @@ jobs:
           HOME: /root
       - name: Upload compat artifacts on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-compat-artifacts
           path: |
