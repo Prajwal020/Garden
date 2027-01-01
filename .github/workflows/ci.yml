@@ -40,31 +40,17 @@ jobs:
       - name: Install FFmpeg
         run: apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
       - run: npm ci
-      - name: Run full Playwright suite with CI baselines
-        if: hashFiles('tests/goldens/ci/v2/manifest.json') != ''
+      - name: Run Chromium E2E and required V1 and V2 visual tests
         env:
           GOLDENS_DIR: tests/goldens/ci
-        run: npx playwright test
-      - name: Run functional Chromium E2E tests
-        if: hashFiles('tests/goldens/ci/v2/manifest.json') == ''
-        run: npx playwright test --grep-invert "matches (?:phase0|v2) goldens"
-      - name: Run V1 golden trial
-        id: v1_trial
-        if: hashFiles('tests/goldens/ci/v2/manifest.json') == ''
-        continue-on-error: true
-        # Playwright cleans both output directories at the start of each run.
-        env:
-          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/v1
-        run: npm run test:golden -- --output=test-results/v1
-      - name: Run V2 golden trial
-        id: v2_trial
-        if: hashFiles('tests/goldens/ci/v2/manifest.json') == '' && hashFiles('tests/goldens/v2/manifest.json') != ''
-        continue-on-error: true
-        env:
-          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/v2
-        run: npm run test:golden:v2 -- --output=test-results/v2
+        run: |
+          test -s "$GOLDENS_DIR/v1/manifest.json"
+          test -s "$GOLDENS_DIR/v2/manifest.json"
+          test -s tests/e2e/golden.spec.js
+          test -s tests/e2e/golden-v2.spec.js
+          npx playwright test --forbid-only
       - name: Upload Playwright report and diff artifacts
-        if: failure() || steps.v1_trial.outcome == 'failure' || steps.v2_trial.outcome == 'failure'
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-chromium-artifacts
