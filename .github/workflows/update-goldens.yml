@@ -24,7 +24,7 @@ jobs:
     env:
       PW_BUNDLED: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: npm ci
       - name: Capture CI V1 goldens
         if: inputs.generator == 'all' || inputs.generator == '1'
@@ -33,7 +33,7 @@ jobs:
         if: inputs.generator == 'all' || inputs.generator == '2'
         run: node scripts/capture-goldens.mjs --generator 2 --out tests/goldens/ci/v2 --update
       - name: Upload CI golden baselines and contact sheets
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ci-golden-baselines
           path: tests/goldens/ci/

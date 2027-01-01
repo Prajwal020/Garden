@@ -18,7 +18,7 @@ jobs:
     env:
       PW_BUNDLED: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: npm ci
       - name: Run Phase 7 profiler
         run: node scripts/profile-phase7.mjs | tee perf-results.jsonl
@@ -38,7 +38,7 @@ jobs:
             }
           "
       - name: Upload profile results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: perf-profile
